@@ -11,9 +11,6 @@ import (
 	"strings"
 	"sync"
 
-	"golang.org/x/text/language"
-	"golang.org/x/text/message"
-
 	"github.com/santhosh-tekuri/jsonschema/v6"
 	"gopkg.in/yaml.v3"
 )
@@ -48,10 +45,12 @@ type ValidateOptions struct {
 var (
 	schemaOnce sync.Once
 	schemaDoc  *jsonschema.Schema
+	schemaRaw  any
 	schemaErr  error
 )
 
-func compileSchema(path string) (*jsonschema.Schema, error) {
+// compileSchema returns the compiled schema and its parsed JSON.
+func compileSchema(path string) (*jsonschema.Schema, any, error) {
 	var raw []byte
 	var err error
 	name := "workgraph.schema.json"
@@ -62,22 +61,23 @@ func compileSchema(path string) (*jsonschema.Schema, error) {
 		raw = EmbeddedSchema
 	}
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	doc, err := jsonschema.UnmarshalJSON(bytes.NewReader(raw))
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	c := jsonschema.NewCompiler()
 	if err := c.AddResource(name, doc); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	return c.Compile(name)
+	sch, err := c.Compile(name)
+	return sch, doc, err
 }
 
-func embeddedSchema() (*jsonschema.Schema, error) {
-	schemaOnce.Do(func() { schemaDoc, schemaErr = compileSchema("") })
-	return schemaDoc, schemaErr
+func embeddedSchema() (*jsonschema.Schema, any, error) {
+	schemaOnce.Do(func() { schemaDoc, schemaRaw, schemaErr = compileSchema("") })
+	return schemaDoc, schemaRaw, schemaErr
 }
 
 // jsonRoundTrip converts YAML-decoded values into JSON types.
@@ -101,11 +101,12 @@ func SchemaErrors(kb KB, schemaPath string) []string {
 // schemaErrors checks collections the schema does not define for id format only.
 func schemaErrors(kb KB, schemaPath string, cols []Collection) []string {
 	var sch *jsonschema.Schema
+	var raw any
 	var err error
 	if schemaPath != "" {
-		sch, err = compileSchema(schemaPath)
+		sch, raw, err = compileSchema(schemaPath)
 	} else {
-		sch, err = embeddedSchema()
+		sch, raw, err = embeddedSchema()
 	}
 	if err != nil {
 		return []string{fmt.Sprintf("schema: %v", err)}
@@ -136,7 +137,7 @@ func schemaErrors(kb KB, schemaPath string, cols []Collection) []string {
 	}
 	if err := sch.Validate(jsonRoundTrip(known)); err != nil {
 		if ve, ok := err.(*jsonschema.ValidationError); ok {
-			collectLeafErrors(ve, &lines)
+			collectLeafErrors(ve, raw, &lines)
 		} else {
 			lines = append(lines, err.Error())
 		}
@@ -145,14 +146,14 @@ func schemaErrors(kb KB, schemaPath string, cols []Collection) []string {
 	return lines
 }
 
-func collectLeafErrors(e *jsonschema.ValidationError, out *[]string) {
+func collectLeafErrors(e *jsonschema.ValidationError, schema any, out *[]string) {
 	if len(e.Causes) == 0 {
 		loc := "/" + strings.Join(e.InstanceLocation, "/")
-		*out = append(*out, fmt.Sprintf("%s: %s", loc, e.ErrorKind.LocalizedString(message.NewPrinter(language.English))))
+		*out = append(*out, fmt.Sprintf("%s: %s", loc, schemaMessage(e, schema)))
 		return
 	}
 	for _, c := range e.Causes {
-		collectLeafErrors(c, out)
+		collectLeafErrors(c, schema, out)
 	}
 }
 
@@ -165,10 +166,12 @@ func Validate(path string, opts *ValidateOptions) ValidationResult {
 		schemaPath = opts.SchemaPath
 	}
 	kb, errs := LoadKB(path, lo)
-	crossChecks(kb, &errs, lo.collections())
+	cols := kb.Collections(lo)
+	refChecks(kb, &errs, cols)
+	crossChecks(kb, &errs)
 	dateChecks(kb, &errs)
 	taxonomyChecks(kb, &errs)
-	serrs := schemaErrors(kb, schemaPath, lo.collections())
+	serrs := schemaErrors(kb, schemaPath, cols)
 	res := ValidationResult{KB: kb, Errors: errs, Warnings: tagWarnings(kb), SchemaOK: len(serrs) == 0}
 	if len(serrs) > 0 {
 		res.SchemaOutput = strings.Join(serrs, "\n")
@@ -179,7 +182,7 @@ func Validate(path string, opts *ValidateOptions) ValidationResult {
 // endsBefore reports whether partial date end is certainly before start, comparing
 // only the precision both have: 2022 is not known to be before 2022-06.
 func endsBefore(end, start string) bool {
-	if start == "" || end == "" || end == "present" {
+	if !partialDate.MatchString(start) || !partialDate.MatchString(end) {
 		return false
 	}
 	n := min(len(end), len(start))
@@ -233,37 +236,8 @@ func label(target string) string {
 	return strings.TrimSuffix(target, "s")
 }
 
-func crossChecks(kb KB, errs *[]string, cols []Collection) {
-	ids := map[string]map[string]bool{}
-	for _, c := range cols {
-		if c.Singleton {
-			continue
-		}
-		s := map[string]bool{}
-		for k := range kb.coll(c.Key) {
-			s[k] = true
-		}
-		ids[c.Key] = s
-	}
-	known := func(t string) map[string]bool {
-		if ids[t] == nil {
-			return map[string]bool{}
-		}
-		return ids[t]
-	}
-	fk := func(where string, value any, target string) {
-		if value == nil {
-			return
-		}
-		if !known(target)[asStr(value)] {
-			*errs = append(*errs, fmt.Sprintf("%s: '%s' is not a known %s id", where, asStr(value), label(target)))
-		}
-	}
-	fks := func(where string, values any, target string) {
-		for _, v := range asList(values) {
-			fk(where, v, target)
-		}
-	}
+// crossChecks covers the rules a reference lookup cannot.
+func crossChecks(kb KB, errs *[]string) {
 	roles := kb.coll("roles")
 	for _, rid := range sortedKeys(roles) {
 		r := asMap(roles[rid])
@@ -273,8 +247,6 @@ func crossChecks(kb KB, errs *[]string, cols []Collection) {
 		if !truthy(r["company"]) {
 			*errs = append(*errs, fmt.Sprintf("roles/%s: missing company", rid))
 		}
-		fk("roles/"+rid+".company", nilIfEmpty(r, "company"), "companies")
-		fk("roles/"+rid+".parent_role", nilIfEmpty(r, "parent_role"), "roles")
 		if pr, ok := r["parent_role"].(string); ok && pr == rid {
 			*errs = append(*errs, fmt.Sprintf("roles/%s: parent_role points to itself", rid))
 		}
@@ -302,27 +274,12 @@ func crossChecks(kb KB, errs *[]string, cols []Collection) {
 		if n != 1 {
 			*errs = append(*errs, fmt.Sprintf("achievements/%s: must have exactly one of role or project (found %d)", aid, n))
 		}
-		fk("achievements/"+aid+".role", nilIfEmpty(a, "role"), "roles")
-		fk("achievements/"+aid+".project", nilIfEmpty(a, "project"), "projects")
-		fks("achievements/"+aid+".skills", a["skills"], "skills")
 	}
-	projects := kb.coll("projects")
-	for _, pid := range sortedKeys(projects) {
-		if p := asMap(projects[pid]); p != nil {
-			fks("projects/"+pid+".skills", p["skills"], "skills")
-		}
-	}
-	lists := [][2]string{{"roles", "roles"}, {"achievements", "achievements"}, {"projects", "projects"},
-		{"certifications", "certifications"}, {"education", "education"},
-		{"highlight_skills", "skills"}, {"hide_skills", "skills"}}
 	resumes := kb.coll("resumes")
 	for _, rid := range sortedKeys(resumes) {
 		r := asMap(resumes[rid])
 		if r == nil {
 			continue
-		}
-		for _, lt := range lists {
-			fks("resumes/"+rid+"."+lt[0], r[lt[0]], lt[1])
 		}
 		hide := map[string]bool{}
 		for _, s := range strList(r["hide_skills"]) {
@@ -359,14 +316,6 @@ func truthy(v any) bool {
 		return t
 	}
 	return true
-}
-
-func nilIfEmpty(m map[string]any, k string) any {
-	v, ok := m[k]
-	if !ok {
-		return nil
-	}
-	return v
 }
 
 type taxUse struct {

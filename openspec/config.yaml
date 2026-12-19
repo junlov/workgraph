@@ -1,0 +1,16 @@
+schema: spec-driven
+
+context: |
+  - The LinkML schema (schema/workgraph.yaml) is the source for record fields, formats and references.
+    Specs describe behaviour; they do not repeat the field list.
+  - This repository is public. Examples in specs use only the synthetic records in examples/.
+  - The CLI is one Go binary. LinkML, RenderCV and OpenSpec are development tools, never runtime needs.
+
+rules:
+  proposal:
+    - State what is out of scope.
+    - Name any knowledge base that passed the checks before and would now fail.
+  specs:
+    - Each scenario maps to a test.
+  tasks:
+    - Write the failing test before the fix.

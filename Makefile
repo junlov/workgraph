@@ -8,11 +8,12 @@ RESUME ?= RES-fde-ai
 OUT ?= rendered/example/$(RESUME)
 KB ?=
 
-.PHONY: help build schema-json vendor check check-single resolve export render ats test all clean
+.PHONY: help build refs schema-json vendor check check-single resolve export render ats test all clean
 
 help:
 	@echo "make build          build the workgraph CLI into $(BIN)"
 	@echo "make schema-json    regenerate schema/workgraph.schema.json from the LinkML schema (needs gen-json-schema)"
+	@echo "make refs           regenerate the cross-reference table from the LinkML schema"
 	@echo "make vendor         fetch referenced ontologies with ohi into schema/vendor (gitignored)"
 	@echo "make check          workgraph check RECORDS (directory or single YAML file)"
 	@echo "make export         export RECORDS + RESUME as rendercv, markdown and json-resume into OUT"
@@ -27,6 +28,9 @@ build:
 schema-json:
 	$(GEN_JSON_SCHEMA) -t WorkgraphKnowledgeBase --indent 2 schema/workgraph.yaml > schema/workgraph.schema.json
 	cp schema/workgraph.schema.json pkg/workgraph/workgraph.schema.json
+
+refs:
+	$(GO) generate ./pkg/workgraph
 
 vendor:
 	ohi install

@@ -1,9 +1,10 @@
 // Command workgraph checks a workgraph knowledge base and exports resumes.
 //
 //	workgraph check <records_dir|kb.yaml> [--schema file] [--assembled-out kb.yaml]
-//	workgraph resolve <records_dir|kb.yaml> --resume RES-id [--jd jd.txt] [--out resolved.json]
-//	workgraph export <records_dir|kb.yaml> --resume RES-id --format rendercv|markdown|json-resume [--out file] [--jd jd.txt] [--manifest manifest.json]
+//	workgraph resolve <records_dir|kb.yaml> [--resume RES-id] [--jd jd.txt] [--out resolved.json]
+//	workgraph export <records_dir|kb.yaml> [--resume RES-id] --format rendercv|markdown|json-resume [--out file] [--jd jd.txt] [--manifest manifest.json]
 //	workgraph ats <resume.pdf> [--jd jd.txt] [--kb records_dir|kb.yaml] [--keywords file.yaml] [--json]
+//	workgraph rename <records_dir|kb.yaml> OLD-id NEW-id [--dry-run]
 //	workgraph exporters
 package main
 
@@ -20,16 +21,17 @@ import (
 	"github.com/junlov/workgraph/pkg/workgraph"
 )
 
-const version = "0.0.2"
+const version = "0.1.0"
 
 func usage() {
 	fmt.Fprintf(os.Stderr, `workgraph %s - workgraph knowledge base checker and resume exporter
 
 Usage:
   workgraph check <records_dir|kb.yaml> [--schema schema.json] [--assembled-out kb.yaml]
-  workgraph resolve <records_dir|kb.yaml> --resume RES-id [--jd jd.txt] [--out resolved.json]
-  workgraph export <records_dir|kb.yaml> --resume RES-id [--format %s] [--out file] [--jd jd.txt] [--manifest manifest.json]
+  workgraph resolve <records_dir|kb.yaml> [--resume RES-id] [--jd jd.txt] [--out resolved.json]
+  workgraph export <records_dir|kb.yaml> [--resume RES-id] [--format %s] [--out file] [--jd jd.txt] [--manifest manifest.json]
   workgraph ats <resume.pdf> [--jd jd.txt] [--kb records_dir|kb.yaml] [--keywords file.yaml] [--sections A,B] [--json]
+  workgraph rename <records_dir|kb.yaml> OLD-id NEW-id [--dry-run]
   workgraph exporters
 `, version, strings.Join(workgraph.ListExporters(), "|"))
 }
@@ -49,6 +51,8 @@ func main() {
 		code = cmdExport(os.Args[2:])
 	case "ats":
 		code = cmdATS(os.Args[2:])
+	case "rename":
+		code = cmdRename(os.Args[2:])
 	case "exporters":
 		for _, n := range workgraph.ListExporters() {
 			e, _ := workgraph.GetExporter(n)
@@ -84,7 +88,7 @@ func reorder(args []string) []string {
 	return append(flags, pos...)
 }
 
-var boolFlags = map[string]bool{"--json": true, "-json": true, "--no-validate": true}
+var boolFlags = map[string]bool{"--json": true, "-json": true, "--no-validate": true, "--dry-run": true, "-dry-run": true}
 
 func takesValue(flagName string) bool { return !boolFlags[flagName] }
 
@@ -98,7 +102,33 @@ func loadValid(path, schema string, quiet bool) (workgraph.KB, bool) {
 			fmt.Fprintln(os.Stderr, "JSON Schema validation failed:\n"+res.SchemaOutput)
 		}
 	}
+	if res.OK() {
+		for _, w := range res.Warnings {
+			fmt.Fprintln(os.Stderr, "WARNING", w)
+		}
+	}
 	return res.KB, res.OK()
+}
+
+func count(n int, noun string) string {
+	if n != 1 {
+		noun += "s"
+	}
+	return fmt.Sprintf("%d %s", n, noun)
+}
+
+// pickResume returns the --resume value, or the only resume when the flag is left out.
+func pickResume(kb workgraph.KB, flagValue string) (string, bool) {
+	if flagValue != "" {
+		return flagValue, true
+	}
+	resumes, _ := kb["resumes"].(map[string]any)
+	ids := sortedAnyKeys(resumes)
+	if len(ids) == 1 {
+		return ids[0], true
+	}
+	fmt.Fprintln(os.Stderr, "choose a resume with --resume; available:", strings.Join(ids, ", "))
+	return "", false
 }
 
 func cmdCheck(args []string) int {
@@ -113,6 +143,10 @@ func cmdCheck(args []string) int {
 		return 2
 	}
 	path := fs.Arg(0)
+	if _, err := os.Stat(path); err != nil {
+		fmt.Fprintln(os.Stderr, "error:", err)
+		return 1
+	}
 	res := workgraph.Validate(path, &workgraph.ValidateOptions{SchemaPath: *schema})
 	kb := res.KB
 	if *assembled != "" {
@@ -123,7 +157,7 @@ func cmdCheck(args []string) int {
 	}
 	fmt.Println("Knowledge base:", path)
 	var counts []string
-	for _, c := range workgraph.DefaultCollections {
+	for _, c := range kb.Collections(nil) {
 		if c.Singleton {
 			n := 0
 			if kb[c.Key] != nil {
@@ -165,11 +199,43 @@ func cmdCheck(args []string) int {
 	for _, w := range res.Warnings {
 		fmt.Println("WARNING", w)
 	}
-	fmt.Printf("%d errors, %d warnings\n", res.ErrorCount(), len(res.Warnings))
+	fmt.Printf("%s, %s\n", count(res.ErrorCount(), "error"), count(len(res.Warnings), "warning"))
 	if res.OK() {
 		return 0
 	}
 	return 1
+}
+
+func cmdRename(args []string) int {
+	fs := flag.NewFlagSet("rename", flag.ContinueOnError)
+	dryRun := fs.Bool("dry-run", false, "report what would change without writing")
+	if err := fs.Parse(reorder(args)); err != nil {
+		return 2
+	}
+	if fs.NArg() != 3 {
+		fmt.Fprintln(os.Stderr, "usage: workgraph rename <records_dir|kb.yaml> OLD-id NEW-id [--dry-run]")
+		return 2
+	}
+	res, err := workgraph.Rename(fs.Arg(0), fs.Arg(1), fs.Arg(2), *dryRun)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "error:", err)
+		return 1
+	}
+	verb := "renamed"
+	if *dryRun {
+		verb = "would rename"
+	}
+	fmt.Printf("%s %s -> %s: %s, %s\n", verb, fs.Arg(1), fs.Arg(2), count(len(res.Files), "file"), count(res.Refs, "reference"))
+	for _, f := range res.Files {
+		fmt.Println("  " + f)
+	}
+	if len(res.Mentions) > 0 {
+		fmt.Println("text that still names the old id (not changed):")
+		for _, m := range res.Mentions {
+			fmt.Println("  " + m)
+		}
+	}
+	return 0
 }
 
 func sortedAnyKeys(m map[string]any) []string {
@@ -208,20 +274,23 @@ func writeOut(path string, data []byte) error {
 
 func cmdResolve(args []string) int {
 	fs := flag.NewFlagSet("resolve", flag.ContinueOnError)
-	resume := fs.String("resume", "", "resume id, e.g. RES-fde-ai")
+	resume := fs.String("resume", "", "resume id, e.g. RES-fde-ai (may be left out when there is only one)")
 	jd := fs.String("jd", "", "optional job description text file")
 	out := fs.String("out", "-", "output resolved JSON (default stdout)")
 	schema := fs.String("schema", "", "JSON Schema file")
 	if err := fs.Parse(reorder(args)); err != nil {
 		return 2
 	}
-	if fs.NArg() != 1 || *resume == "" {
-		fmt.Fprintln(os.Stderr, "usage: workgraph resolve <records_dir|kb.yaml> --resume RES-id")
+	if fs.NArg() != 1 {
+		fmt.Fprintln(os.Stderr, "usage: workgraph resolve <records_dir|kb.yaml> [--resume RES-id]")
 		return 2
 	}
 	kb, ok := loadValid(fs.Arg(0), *schema, true)
 	if !ok {
 		return 1
+	}
+	if *resume, ok = pickResume(kb, *resume); !ok {
+		return 2
 	}
 	jdText, err := readJD(*jd)
 	if err != nil {
@@ -243,7 +312,7 @@ func cmdResolve(args []string) int {
 
 func cmdExport(args []string) int {
 	fs := flag.NewFlagSet("export", flag.ContinueOnError)
-	resume := fs.String("resume", "", "resume id, e.g. RES-fde-ai")
+	resume := fs.String("resume", "", "resume id, e.g. RES-fde-ai (may be left out when there is only one)")
 	format := fs.String("format", "rendercv", "export format: "+strings.Join(workgraph.ListExporters(), ", "))
 	out := fs.String("out", "", "output file (default <resume>.<ext>; '-' for stdout)")
 	jd := fs.String("jd", "", "optional job description text file used to rank achievements")
@@ -252,8 +321,8 @@ func cmdExport(args []string) int {
 	if err := fs.Parse(reorder(args)); err != nil {
 		return 2
 	}
-	if fs.NArg() != 1 || *resume == "" {
-		fmt.Fprintln(os.Stderr, "usage: workgraph export <records_dir|kb.yaml> --resume RES-id [--format ...]")
+	if fs.NArg() != 1 {
+		fmt.Fprintln(os.Stderr, "usage: workgraph export <records_dir|kb.yaml> [--resume RES-id] [--format ...]")
 		return 2
 	}
 	exp, err := workgraph.GetExporter(*format)
@@ -264,6 +333,9 @@ func cmdExport(args []string) int {
 	kb, ok := loadValid(fs.Arg(0), *schema, true)
 	if !ok {
 		return 1
+	}
+	if *resume, ok = pickResume(kb, *resume); !ok {
+		return 2
 	}
 	jdText, err := readJD(*jd)
 	if err != nil {

@@ -36,6 +36,7 @@ type ExperienceEntry struct {
 // Team is optional: the team, department, or practice area within the company.
 type Role struct {
 	ID              string     `yaml:"id" json:"id"`
+	FormerIDs       []string   `yaml:"former_ids,omitempty" json:"former_ids,omitempty"`
 	Title           string     `yaml:"title" json:"title"`
 	AltTitles       []AltTitle `yaml:"alt_titles,omitempty" json:"alt_titles,omitempty"`
 	Company         string     `yaml:"company" json:"company"`
@@ -772,7 +773,7 @@ func Resolve(kb KB, resumeID string, jdText string, scorer Scorer) (*ResolvedRes
 	resumes := kb.coll("resumes")
 	r := asMap(resumes[resumeID])
 	if r == nil {
-		return nil, fmt.Errorf("resume '%s' not found; available: %s", resumeID, strings.Join(sortedKeys(resumes), ", "))
+		return nil, fmt.Errorf("resume '%s' not found%s; available: %s", resumeID, idHint(kb.formerIDs(kb.Collections(nil)), resumeID, sortedKeys(resumes)), strings.Join(sortedKeys(resumes), ", "))
 	}
 	if scorer == nil {
 		scorer = NewDefaultScorer()

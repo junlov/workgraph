@@ -1,7 +1,7 @@
 id: https://w3id.org/workgraph/schema/workgraph
 name: workgraph
 title: Workgraph
-version: 0.0.2
+version: 0.1.0
 description: >-
   LinkML schema for a workgraph knowledge base: your companies, roles, achievements, skills,
   projects, certifications, education and languages, written once as plain YAML records,
@@ -69,6 +69,17 @@ types:
 # it is defined there. See the Taxonomy class below.
 
 # ---------------------------------------------------------------------------
+# Shared slots
+# ---------------------------------------------------------------------------
+slots:
+  former_ids:
+    description: >-
+      Ids this record had before. workgraph rename fills it in. A reference to a former id
+      is an error that names the current id.
+    range: RecordId
+    multivalued: true
+
+# ---------------------------------------------------------------------------
 # Classes
 # ---------------------------------------------------------------------------
 classes:
@@ -130,6 +141,14 @@ classes:
           In the per-record layout this comes from records/taxonomy.yaml.
         range: Taxonomy
         inlined: true
+      collections:
+        description: >-
+          Optional extra record types. In the per-record layout this comes from
+          records/collections.yaml.
+        range: CollectionDefinition
+        multivalued: true
+        inlined: true
+        inlined_as_list: true
       resumes:
         range: Resume
         multivalued: true
@@ -142,6 +161,8 @@ classes:
     exact_mappings:
       - schema:Person
       - foaf:Person
+    slots:
+      - former_ids
     attributes:
       id:
         range: RecordId
@@ -172,6 +193,8 @@ classes:
     exact_mappings:
       - schema:Organization
       - org:Organization
+    slots:
+      - former_ids
     attributes:
       id:
         range: RecordId
@@ -192,6 +215,8 @@ classes:
       - schema:EmployeeRole
     close_mappings:
       - org:Membership
+    slots:
+      - former_ids
     attributes:
       id:
         range: RecordId
@@ -265,6 +290,8 @@ classes:
       One piece of work you did (id prefix ACH-), belonging to one role or one project,
       with the resume bullets written for it. Can also hold STAR notes
       (situation, task, action, result).
+    slots:
+      - former_ids
     attributes:
       id:
         range: RecordId
@@ -344,6 +371,8 @@ classes:
     class_uri: skos:Concept
     exact_mappings:
       - skos:Concept
+    slots:
+      - former_ids
     attributes:
       id:
         range: RecordId
@@ -396,6 +425,8 @@ classes:
       - schema:Project
     close_mappings:
       - schema:SoftwareSourceCode
+    slots:
+      - former_ids
     attributes:
       id:
         range: RecordId
@@ -434,6 +465,8 @@ classes:
     class_uri: schema:EducationalOccupationalCredential
     exact_mappings:
       - schema:EducationalOccupationalCredential
+    slots:
+      - former_ids
     attributes:
       id:
         range: RecordId
@@ -464,6 +497,8 @@ classes:
     close_mappings:
       - schema:EducationalOrganization
       - schema:alumniOf
+    slots:
+      - former_ids
     attributes:
       id:
         range: RecordId
@@ -483,6 +518,8 @@ classes:
     class_uri: schema:Language
     exact_mappings:
       - schema:Language
+    slots:
+      - former_ids
     attributes:
       id:
         range: RecordId
@@ -507,6 +544,8 @@ classes:
 
   Resume:
     description: A tailored resume (id prefix RES-) that picks and orders records from the knowledge base.
+    slots:
+      - former_ids
     attributes:
       id:
         range: RecordId
@@ -647,3 +686,30 @@ classes:
         required: true
       label:
         description: Optional display text for compiled output.
+
+  CollectionDefinition:
+    description: >-
+      An extra record type, such as publications or talks. workgraph check covers its file names,
+      ids and references, not its other fields. Its records are not printed on resumes.
+    attributes:
+      folder:
+        description: Folder name, and the key in a single-file knowledge base, e.g. publications.
+        required: true
+      prefix:
+        description: Id prefix with its hyphen, e.g. "PUB-".
+        required: true
+      refs:
+        description: Fields that hold ids of other records.
+        range: CollectionRef
+        multivalued: true
+        inlined: true
+        inlined_as_list: true
+
+  CollectionRef:
+    description: A field of an extra record type that holds one id or a list of ids.
+    attributes:
+      field:
+        required: true
+      target:
+        description: The collection it points to, e.g. roles.
+        required: true

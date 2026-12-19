@@ -19,12 +19,14 @@ import (
 type KB map[string]any
 
 // Collection registers one record type: its folder, its key in the knowledge
-// base, and its ID prefix. Add your own to load extra record types.
+// base, its ID prefix, and any reference fields the schema does not define.
+// Add your own here or in collections.yaml to load extra record types.
 type Collection struct {
 	Folder    string
 	Key       string
 	Prefix    string
 	Singleton bool
+	Refs      []Ref
 }
 
 // DefaultCollections are the core record types.
@@ -136,6 +138,9 @@ func convertNode(n *yaml.Node) any {
 	case yaml.AliasNode:
 		return convertNode(n.Alias)
 	}
+	if n.Tag == "!!timestamp" { // keep 2022-06-15 as it was written
+		return n.Value
+	}
 	var v any
 	if err := n.Decode(&v); err != nil {
 		return n.Value
@@ -209,6 +214,13 @@ func loadRecordsDir(root string, cols []Collection) (KB, []string) {
 	kb := KB{}
 	var errs []string
 	seen := map[string]string{}
+	if v, err := readYAML(filepath.Join(root, collectionsFile)); err == nil {
+		kb["collections"] = normalizeCollections(v)
+	} else if !os.IsNotExist(err) {
+		errs = append(errs, fmt.Sprintf("%s: invalid YAML (%v)", collectionsFile, err))
+	}
+	cols, declErrs := withDeclared(cols, kb["collections"])
+	errs = append(errs, declErrs...)
 	byFolder := map[string]Collection{}
 	var folders []string
 	for _, c := range cols {
@@ -227,6 +239,9 @@ func loadRecordsDir(root string, cols []Collection) (KB, []string) {
 		if strings.HasPrefix(name, ".") {
 			continue
 		}
+		if !isDir[name] && name == collectionsFile {
+			continue
+		}
 		full := filepath.Join(root, name)
 		if !isDir[name] && name == taxonomyFile {
 			v, err := readYAML(full)
@@ -239,7 +254,7 @@ func loadRecordsDir(root string, cols []Collection) (KB, []string) {
 		}
 		spec, ok := byFolder[name]
 		if !isDir[name] || !ok {
-			errs = append(errs, fmt.Sprintf("%s: unexpected entry (expected one of %s, or %s)", name, strings.Join(folders, ", "), taxonomyFile))
+			errs = append(errs, fmt.Sprintf("%s: unexpected entry (expected one of %s, %s or %s)", name, strings.Join(folders, ", "), taxonomyFile, collectionsFile))
 			continue
 		}
 		files, _ := os.ReadDir(full)
@@ -332,6 +347,8 @@ func loadSingleFile(path string, cols []Collection) (KB, []string) {
 	if kb == nil {
 		return KB{}, []string{fmt.Sprintf("%s: expected a WorkgraphKnowledgeBase mapping", path)}
 	}
+	cols, declErrs := withDeclared(cols, kb["collections"])
+	errs = append(errs, declErrs...)
 	seen := map[string]string{}
 	for _, c := range cols {
 		if !c.Singleton {
@@ -455,10 +472,25 @@ func normalizeTaxonomy(tax any) any {
 	return out
 }
 
+// yearsToStrings accepts an unquoted year (start_date: 2022), which YAML reads as a number.
+func yearsToStrings(kb KB) {
+	for _, coll := range []string{"roles", "projects", "certifications", "education"} {
+		for _, r := range kb.coll(coll) {
+			rec := asMap(r)
+			for _, f := range []string{"start_date", "end_date", "issued_date", "expires_date"} {
+				if y, ok := rec[f].(int); ok && y >= 1000 && y <= 9999 {
+					rec[f] = fmt.Sprint(y)
+				}
+			}
+		}
+	}
+}
+
 func normalize(kb KB) {
 	if t, ok := kb["taxonomy"]; ok {
 		kb["taxonomy"] = normalizeTaxonomy(t)
 	}
+	yearsToStrings(kb)
 	for _, r := range kb.coll("roles") {
 		rm := asMap(r)
 		if rm == nil {
