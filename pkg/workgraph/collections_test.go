@@ -98,6 +98,11 @@ func TestEverySchemaReferenceIsChecked(t *testing.T) {
 			if strings.HasSuffix(r.Field, "s") || r.Field == "education" {
 				v = []any{"NOPE-x"}
 			}
+			if r.Inside != "" {
+				setField(t, d, c.Key, id, r.Inside, []any{map[string]any{"id": "x", "text": "x", r.Field: []any{"NOPE-x"}}})
+				wantError(t, d, c.Key+"/"+id+"."+r.Inside+"[0]."+r.Field, "NOPE-x")
+				continue
+			}
 			setField(t, d, c.Key, id, r.Field, v)
 			wantError(t, d, c.Key+"/"+id+"."+r.Field, "NOPE-x")
 		}
@@ -138,7 +143,7 @@ func TestGoTypesMatchSchema(t *testing.T) {
 		}
 		delete(root, c.Key)
 	}
-	if got := sortedKeys(root); !slices.Equal(got, []string{"collections", "taxonomy"}) {
+	if got := sortedKeys(root); !slices.Equal(got, []string{"approvals", "collections", "taxonomy"}) {
 		t.Errorf("schema collections missing from DefaultCollections: %v", got)
 	}
 }

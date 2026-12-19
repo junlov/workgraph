@@ -106,8 +106,16 @@ func generate(schema []byte) ([]byte, error) {
 			}
 			if target != "" {
 				lines += fmt.Sprintf("{Field: %q, Target: %q},\n", field, target)
-			} else if hasRefs(a.Range, map[string]bool{}) {
-				return nil, fmt.Errorf("%s.%s: references inside inlined objects are not supported", name, field)
+				continue
+			}
+			inner := doc.Classes[a.Range].Attributes
+			for _, sub := range inner.names {
+				t := inner.byKey[sub].Range
+				if target := collection[t]; target != "" {
+					lines += fmt.Sprintf("{Inside: %q, Field: %q, Target: %q},\n", field, sub, target)
+				} else if hasRefs(t, map[string]bool{}) {
+					return nil, fmt.Errorf("%s.%s.%s: references more than one object deep are not supported", name, field, sub)
+				}
 			}
 		}
 		if lines != "" {

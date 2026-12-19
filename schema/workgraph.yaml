@@ -1,7 +1,7 @@
 id: https://w3id.org/workgraph/schema/workgraph
 name: workgraph
 title: Workgraph
-version: 0.2.0
+version: 0.3.0
 description: >-
   LinkML schema for a workgraph knowledge base: your companies, roles, achievements, skills,
   projects, certifications, education and languages, written once as plain YAML records,
@@ -46,10 +46,10 @@ types:
     base: str
     description: A PartialDate, or "present" for a current role.
     pattern: "^(\\d{4}(-(0[1-9]|1[0-2]))?|present)$"
-  BulletId:
+  WordingId:
     typeof: string
     base: str
-    description: A lowercase slug, unique within its achievement. Its full name is the achievement id, "#" and the slug.
+    description: A lowercase slug, unique within its record. Its full name is the record id, "#" and the slug.
     pattern: "^[a-z0-9]+(-[a-z0-9]+)*$"
   RecordId:
     typeof: string
@@ -146,6 +146,14 @@ classes:
           In the per-record layout this comes from records/taxonomy.yaml.
         range: Taxonomy
         inlined: true
+      approvals:
+        description: >-
+          Optional list of approved texts. In the per-record layout this comes from
+          records/approvals.yaml.
+        range: Approval
+        multivalued: true
+        inlined: true
+        inlined_as_list: true
       collections:
         description: >-
           Optional extra record types. In the per-record layout this comes from
@@ -363,7 +371,7 @@ classes:
         description: >-
           Optional name for this wording, e.g. "short". Keep it when you edit the text, so that
           manifests and snapshots can follow the wording over time.
-        range: BulletId
+        range: WordingId
       text:
         required: true
       label:
@@ -569,6 +577,18 @@ classes:
         required: true
       summary:
         description: Summary paragraph, printed as written.
+      headline_options:
+        description: Other headlines that a selection file can choose for one job.
+        range: HeadlineOption
+        multivalued: true
+        inlined: true
+        inlined_as_list: true
+      summary_options:
+        description: Other summaries that a selection file can choose for one job.
+        range: SummaryOption
+        multivalued: true
+        inlined: true
+        inlined_as_list: true
       roles:
         description: Roles to include, in order. If absent, all roles that aren't hidden. An empty list means none, here and in the other lists of records.
         range: Role
@@ -642,6 +662,42 @@ classes:
           The core schema does not define its keys; each exporter reads the ones it knows.
         range: RenderOptions
         inlined: true
+
+  HeadlineOption:
+    description: One more headline for a resume.
+    attributes:
+      id:
+        range: WordingId
+        required: true
+      text:
+        required: true
+
+  SummaryOption:
+    description: One more summary for a resume.
+    attributes:
+      id:
+        range: WordingId
+        required: true
+      text:
+        required: true
+      supported_by:
+        description: The achievements that back up what it says. At least one.
+        range: Achievement
+        multivalued: true
+        required: true
+
+  Approval:
+    description: >-
+      The person's approval of one exact text. workgraph approve writes it. When a knowledge base
+      has approvals, workgraph snapshot refuses text that is not approved.
+    attributes:
+      wording:
+        description: Name of the wording, e.g. ACH-northwind-dbt-pipeline#short.
+        required: true
+      sha256:
+        description: Hash of the approved text.
+        required: true
+        pattern: "^[0-9a-f]{64}$"
 
   RenderOptions:
     description: A free-form map of renderer settings. Any keys are allowed.

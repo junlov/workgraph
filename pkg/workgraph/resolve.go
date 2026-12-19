@@ -145,6 +145,7 @@ type Manifest struct {
 	Included         map[string][]string `json:"included"`
 	Bullets          []map[string]any    `json:"bullets"`
 	Texts            Texts               `json:"texts_sha256"`
+	Wordings         []Wording           `json:"wordings,omitempty"`
 	LeftOut          []LeftOut           `json:"left_out"`
 	JDRankingByOwner map[string]any      `json:"jd_ranking_by_owner,omitempty"`
 }
@@ -196,6 +197,16 @@ type resolver struct {
 	scorer     Scorer
 	hiddenHere map[string]bool
 	man        Manifest
+
+	headline, summary map[string]any            // chosen options, or nil
+	selected          map[string]selectedBullet // by achievement id; nil without a selection
+	bullets           []Wording                 // printed so far
+	errs              []error
+}
+
+type selectedBullet struct {
+	order  int
+	bullet map[string]any
 }
 
 func sortOrderOf(rec map[string]any) (int, bool) {
@@ -328,11 +339,20 @@ func (rs *resolver) selectAchievements(ownerKey, ownerID string, childRoles []st
 		if a == nil || !owners[asStr(a[ownerKey])] {
 			continue
 		}
-		if hasOnly && !containsStr(only, aid) {
+		var b map[string]any
+		if rs.selected != nil {
+			chosen, ok := rs.selected[aid]
+			if !ok {
+				rs.leaveOut(aid, "not in selection")
+				continue
+			}
+			b = chosen.bullet
+		} else if hasOnly && !containsStr(only, aid) {
 			rs.leaveOut(aid, "not in resume achievements list")
 			continue
+		} else {
+			b = rs.pickBullet(a)
 		}
-		b := rs.pickBullet(a)
 		if b == nil {
 			rs.leaveOut(aid, "no bullet to print")
 			continue
@@ -356,7 +376,12 @@ func (rs *resolver) selectAchievements(ownerKey, ownerID string, childRoles []st
 			return orderLess(kv{cands[i].id, cands[i].a}, kv{cands[j].id, cands[j].a})
 		})
 	}
-	if cap != nil && len(cands) > *cap {
+	if rs.selected != nil {
+		sort.SliceStable(cands, func(i, j int) bool { return rs.selected[cands[i].id].order < rs.selected[cands[j].id].order })
+		if cap != nil && len(cands) > *cap {
+			rs.errs = append(rs.errs, fmt.Errorf("selection: %d bullets for %s, but max_bullets_per_role is %d", len(cands), ownerID, *cap))
+		}
+	} else if cap != nil && len(cands) > *cap {
 		for _, c := range cands[*cap:] {
 			rs.leaveOut(c.id, fmt.Sprintf("over max_bullets_per_role (%d)", *cap))
 		}
@@ -381,9 +406,11 @@ func (rs *resolver) selectAchievements(ownerKey, ownerID string, childRoles []st
 		}
 		rs.man.JDRankingByOwner[ownerID] = list
 		_ = ranked
-		sort.SliceStable(cands, func(i, j int) bool {
-			return orderLess(kv{cands[i].id, cands[i].a}, kv{cands[j].id, cands[j].a})
-		})
+		if rs.selected == nil {
+			sort.SliceStable(cands, func(i, j int) bool {
+				return orderLess(kv{cands[i].id, cands[i].a}, kv{cands[j].id, cands[j].a})
+			})
+		}
 	}
 	out := []Bullet{}
 	for _, c := range cands {
@@ -402,6 +429,7 @@ func (rs *resolver) selectAchievements(ownerKey, ownerID string, childRoles []st
 		for _, sid := range strList(c.a["skills"]) {
 			rs.useSkill(sid)
 		}
+		rs.bullets = append(rs.bullets, bulletWording(rs.kb, c.id, c.b))
 		out = append(out, bullet)
 	}
 	return out
@@ -803,6 +831,11 @@ func textsOf(r *ResolvedResume) Texts {
 // Resolve picks and orders the records for one resume. jdText is optional; when
 // given, achievements are ranked by scorer (nil means DefaultScorer).
 func Resolve(kb KB, resumeID string, jdText string, scorer Scorer) (*ResolvedResume, error) {
+	return ResolveSelected(kb, resumeID, jdText, scorer, nil)
+}
+
+// ResolveSelected is Resolve with the wordings that sel chooses (nil for the defaults).
+func ResolveSelected(kb KB, resumeID string, jdText string, scorer Scorer, sel *Selection) (*ResolvedResume, error) {
 	resumes := kb.coll("resumes")
 	r := asMap(resumes[resumeID])
 	if r == nil {
@@ -815,6 +848,9 @@ func Resolve(kb KB, resumeID string, jdText string, scorer Scorer) (*ResolvedRes
 		jd: strings.ToLower(jdText), hasJD: jdText != "", scorer: scorer, hiddenHere: map[string]bool{}}
 	for _, s := range strList(r["hide_skills"]) {
 		rs.hiddenHere[s] = true
+	}
+	if err := rs.applySelection(sel); err != nil {
+		return nil, err
 	}
 	rs.man = Manifest{Resume: resumeID, Focus: rs.focus, JDRanking: rs.hasJD, Bullets: []map[string]any{}, LeftOut: []LeftOut{},
 		Included: map[string][]string{}}
@@ -846,6 +882,12 @@ func Resolve(kb KB, resumeID string, jdText string, scorer Scorer) (*ResolvedRes
 	if inc, ok := r["include_summary"].(bool); (!ok || inc) && strings.TrimSpace(asStr(r["summary"])) != "" {
 		out.Summary = strings.TrimSpace(asStr(r["summary"]))
 	}
+	if rs.headline != nil {
+		out.Headline = strings.TrimSpace(asStr(rs.headline["text"]))
+	}
+	if rs.summary != nil {
+		out.Summary = strings.TrimSpace(asStr(rs.summary["text"]))
+	}
 	if ro := asMap(r["render_options"]); ro != nil {
 		out.RenderOptions = ro
 	}
@@ -856,7 +898,11 @@ func Resolve(kb KB, resumeID string, jdText string, scorer Scorer) (*ResolvedRes
 	out.Experience = rs.experience()
 	out.Projects = rs.projects()
 	rs.leaveOutUnowned()
+	if err := rs.checkSelected(); err != nil {
+		return nil, err
+	}
 	rs.man.Texts = textsOf(out)
+	rs.man.Wordings = rs.printedWordings(out)
 	out.Certifications = rs.certifications()
 	out.Education = rs.education()
 	out.Languages = rs.languages()

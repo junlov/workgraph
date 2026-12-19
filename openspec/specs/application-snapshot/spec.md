@@ -37,3 +37,10 @@ The system SHALL export from a `resolved.json` in any format, without the record
 #### Scenario: Records have changed
 - **WHEN** the records change after a snapshot, and the same version of workgraph exports its `resolved.json` to RenderCV
 - **THEN** the result is byte-identical to the snapshot's `cv.yaml`
+
+### Requirement: A snapshot keeps its selection
+The system SHALL copy the selection file to `selection.yaml` in the snapshot and record its hash in the manifest.
+
+#### Scenario: Snapshot with a selection
+- **WHEN** a snapshot is made with `--select`
+- **THEN** the folder holds `selection.yaml` and the manifest holds its hash

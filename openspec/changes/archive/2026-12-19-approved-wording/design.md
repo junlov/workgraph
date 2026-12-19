@@ -15,6 +15,8 @@
 - **The file turns the rule on.** Existing users see no change, and a missing approval can never pass for an approved one.
 - **`approve` needs a terminal.** It prints the text and waits for a typed `yes`. This stops an agent from approving by accident, not on purpose. The real gate is a pull request that the person merges.
 - **Approval covers free text**: bullets, headlines, summaries, role summaries, alternative titles and skills lines. Names reuse the bullet form, such as `ACH-example#short`, `RES-example#data` and `ROLE-example#summary`. A wording without an id uses the record id and its hash.
+- **Skills lines are approved as printed.** When a resume has no written lines, they are built from the skill records, so a new skill record needs approval too.
+- **A bullet is approved with its label**, because an exporter can print it.
 - **Options live on the resume they were written for**, because a headline or summary is written for a focus. The current `headline` and `summary` stay and are the defaults.
 - **A summary option needs `supported_by`.** Bullets do not, because they are inside the achievement that supports them.
 - **A selection is strict.** Its bullets are the only ones printed, in its order within each role. A name that cannot be printed is an error, never a silent gap. `max_bullets_per_role` still applies, as an error.
@@ -23,10 +25,10 @@
 ## Risks / Trade-offs
 
 - An agent with write access can edit `approvals.yaml` → keep agents on a branch, and merge their changes yourself.
-- Facts such as dates, employers and official titles are not covered → see question 1.
+- Facts such as dates, employers and official titles are not covered → review them in the pull request.
 - The first approval of existing records takes some reading → `approve --resume RES-id` goes through one resume at a time.
 
-## Open Questions
+## Resolved Questions
 
-1. Should approval also cover facts, such as dates, employers and official titles? A wrong date is as harmful as a wrong bullet. Proposed: not in this change. Facts change rarely, and a pull request shows the edit.
-2. Should `approvals.yaml` hold the approved text as well as its hash? It would make a pull request easier to read, but repeats every sentence. Proposed: hash only, since `approve` shows the text.
+1. Approval does not cover facts, such as dates, employers and official titles. They change rarely, and a pull request shows the edit.
+2. `approvals.yaml` holds hashes, not text, because `approve` shows the text.

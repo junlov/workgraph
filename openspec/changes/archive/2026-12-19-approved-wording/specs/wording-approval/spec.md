@@ -18,6 +18,10 @@ When the knowledge base has approvals, the system SHALL refuse a snapshot that p
 - **WHEN** a resume prints a bullet that is not approved
 - **THEN** the snapshot fails, names the bullet and writes nothing
 
+#### Scenario: New skill record
+- **WHEN** skills lines are built from the skill records and a record is added
+- **THEN** the skills lines need approval again
+
 #### Scenario: Reading a draft
 - **WHEN** the same resume is exported
 - **THEN** it is exported, with a warning that names the bullet

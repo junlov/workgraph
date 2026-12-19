@@ -219,6 +219,11 @@ func loadRecordsDir(root string, cols []Collection) (KB, []string) {
 	} else if !os.IsNotExist(err) {
 		errs = append(errs, fmt.Sprintf("%s: invalid YAML (%v)", collectionsFile, err))
 	}
+	if v, err := readYAML(filepath.Join(root, approvalsFile)); err == nil {
+		kb["approvals"] = normalizeApprovals(v)
+	} else if !os.IsNotExist(err) {
+		errs = append(errs, fmt.Sprintf("%s: invalid YAML (%v)", approvalsFile, err))
+	}
 	cols, declErrs := withDeclared(cols, kb["collections"])
 	errs = append(errs, declErrs...)
 	byFolder := map[string]Collection{}
@@ -239,7 +244,7 @@ func loadRecordsDir(root string, cols []Collection) (KB, []string) {
 		if strings.HasPrefix(name, ".") {
 			continue
 		}
-		if !isDir[name] && name == collectionsFile {
+		if !isDir[name] && (name == collectionsFile || name == approvalsFile) {
 			continue
 		}
 		full := filepath.Join(root, name)
@@ -254,7 +259,7 @@ func loadRecordsDir(root string, cols []Collection) (KB, []string) {
 		}
 		spec, ok := byFolder[name]
 		if !isDir[name] || !ok {
-			errs = append(errs, fmt.Sprintf("%s: unexpected entry (expected one of %s, %s or %s)", name, strings.Join(folders, ", "), taxonomyFile, collectionsFile))
+			errs = append(errs, fmt.Sprintf("%s: unexpected entry (expected one of %s, %s, %s or %s)", name, strings.Join(folders, ", "), taxonomyFile, collectionsFile, approvalsFile))
 			continue
 		}
 		files, _ := os.ReadDir(full)
@@ -489,6 +494,9 @@ func yearsToStrings(kb KB) {
 func normalize(kb KB) {
 	if t, ok := kb["taxonomy"]; ok {
 		kb["taxonomy"] = normalizeTaxonomy(t)
+	}
+	if v, ok := kb["approvals"]; ok {
+		kb["approvals"] = normalizeApprovals(v)
 	}
 	yearsToStrings(kb)
 	for _, r := range kb.coll("roles") {

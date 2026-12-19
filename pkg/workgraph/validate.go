@@ -169,10 +169,11 @@ func Validate(path string, opts *ValidateOptions) ValidationResult {
 	cols := kb.Collections(lo)
 	refChecks(kb, &errs, cols)
 	crossChecks(kb, &errs)
+	optionChecks(kb, &errs)
 	dateChecks(kb, &errs)
 	taxonomyChecks(kb, &errs)
 	serrs := schemaErrors(kb, schemaPath, cols)
-	res := ValidationResult{KB: kb, Errors: errs, Warnings: tagWarnings(kb), SchemaOK: len(serrs) == 0}
+	res := ValidationResult{KB: kb, Errors: errs, Warnings: append(tagWarnings(kb), approvalWarnings(kb)...), SchemaOK: len(serrs) == 0}
 	if len(serrs) > 0 {
 		res.SchemaOutput = strings.Join(serrs, "\n")
 	}
