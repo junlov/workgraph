@@ -20,7 +20,7 @@ import (
 	"github.com/junlov/workgraph/pkg/workgraph"
 )
 
-const version = "0.0.1"
+const version = "0.0.2"
 
 func usage() {
 	fmt.Fprintf(os.Stderr, `workgraph %s - workgraph knowledge base checker and resume exporter
@@ -162,7 +162,10 @@ func cmdCheck(args []string) int {
 	for _, e := range res.Errors {
 		fmt.Println("ERROR", e)
 	}
-	fmt.Printf("%d errors\n", res.ErrorCount())
+	for _, w := range res.Warnings {
+		fmt.Println("WARNING", w)
+	}
+	fmt.Printf("%d errors, %d warnings\n", res.ErrorCount(), len(res.Warnings))
 	if res.OK() {
 		return 0
 	}

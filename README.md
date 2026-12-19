@@ -26,8 +26,8 @@ The [LinkML](https://linkml.io) schema is the source of truth. `make schema-json
 The pipeline has four steps:
 
 1. **Load**: a `records/` folder (one YAML file per record) or a single knowledge-base YAML file, plus an optional `taxonomy.yaml`.
-2. **Check**: the embedded JSON Schema (required fields, types, date formats, unknown fields, ID pattern), plus file names, ID prefixes, duplicates, broken references, and your optional taxonomy lists.
-3. **Resolve**: `Resolve(kb, resumeID, jdText, scorer)` picks and orders records for one resume and returns a renderer-agnostic `ResolvedResume` with a manifest of included and left-out IDs.
+2. **Check**: the embedded JSON Schema (required fields, types, date formats, unknown fields, ID pattern), plus file names, ID prefixes, duplicate IDs and YAML keys, broken references, dates out of order, and your optional taxonomy lists. A bullet tag that matches no resume focus is a warning.
+3. **Resolve**: `Resolve(kb, resumeID, jdText, scorer)` picks and orders records for one resume and returns a renderer-agnostic `ResolvedResume` with a manifest of included IDs and left-out IDs with the reason for each.
 4. **Export**: an `Exporter` turns the resolved resume into a format.
 
 ## Quickstart
@@ -81,9 +81,9 @@ start_date: 2025-03
 end_date: present
 ```
 
-Promotions and role changes are modeled as another `Role` at the same company, optionally linked with `parent_role`.
+Promotions and role changes are modeled as another `Role` at the same company, optionally linked with `parent_role`. `workgraph check` fails if a child role names a different company from its parent, because its bullets print under the parent.
 
-IDs are an uppercase prefix, a hyphen, and a lowercase slug, for example `ACH-northwind-dbt-pipeline`. The pattern `^[A-Z][A-Z0-9]*-[a-z0-9]+(-[a-z0-9]+)*$` accepts any prefix, so new record types (`PUB-`, `TALK-`, `AWARD-`) need no schema change. Register an extra collection in Go with `workgraph.LoadKB(path, &workgraph.LoadOptions{Collections: cols})`.
+IDs are an uppercase prefix, a hyphen, and a lowercase slug, for example `ACH-northwind-dbt-pipeline`. The pattern `^[A-Z][A-Z0-9]*-[a-z0-9]+(-[a-z0-9]+)*$` accepts any prefix, so new record types (`PUB-`, `TALK-`, `AWARD-`) need no schema change. Register an extra collection in Go through `LoadOptions{Collections: cols}`, for `LoadKB` or `Validate`. Its file names, prefixes, duplicates and ID format are checked; its other fields are not, unless you pass a schema that defines them.
 
 `hide: true` keeps something in your history without putting it on resumes by default.
 
@@ -110,8 +110,8 @@ Fields that classify records (`disciplines`, `Skill.category`, `Resume.focus`, `
 
 ### How a resume is built
 
-- A Resume uses the roles, achievements, projects, certifications and education it lists, in that order. Anything it doesn't list defaults to everything that isn't hidden.
-- Records with `hide: true` stay in the knowledge base but are left off resumes. A hidden child role's achievements still appear under its visible parent role.
+- A Resume uses the roles, achievements, projects, certifications and education it lists, in that order. A list it leaves out defaults to everything that isn't hidden; an empty list (`certifications: []`) means none.
+- Records with `hide: true` stay in the knowledge base but are left off resumes. A hidden child role's achievements still appear under its visible parent role. `exclude_role_kinds` and `show_on` do leave out a child role's achievements.
 - Each achievement prints one bullet: a bullet tagged with the resume's `focus` if there is one, otherwise its first bullet that isn't hidden.
 - `max_bullets_per_role` caps bullets per role. Without a JD, the cap keeps the first bullets in `sort_order`. With a JD, it keeps the highest-scoring bullets, which stay in `sort_order`.
 - Default JD score = `weight` + 2 per priority discipline + 3 per highlighted skill + 2 per skill named in the JD + 1 per discipline named in the JD + 1 if the resume's focus is in the achievement's `good_for` list. Ties break by `sort_order`, then ID.
@@ -185,7 +185,7 @@ go test ./pkg/workgraph -kb ../my-private-kb/records
 | Achievement `source` | `prov:hadPrimarySource` |
 | Project | `schema:Project`, `schema:SoftwareSourceCode` |
 | Certification | `schema:EducationalOccupationalCredential` |
-| Education | `schema:EducationalOrganization` |
+| Education | `schema:EducationalOccupationalProgram` |
 | Skill | `skos:Concept` |
 
 `ohi install` downloads the pinned artifacts, which are gitignored.
