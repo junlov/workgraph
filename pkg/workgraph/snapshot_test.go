@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"regexp"
 	"strings"
 	"testing"
 )
@@ -44,38 +45,23 @@ func TestBulletIDs(t *testing.T) {
 	wantError(t, d, dbtAch, "Not A Slug")
 }
 
-func TestPrintedWordingsAreNamedAndHashed(t *testing.T) {
+func TestPrintedWordingsAreNamed(t *testing.T) {
 	d := copyExample(t)
-	plain := manifestBullet(t, mustKB(t, d), dbtAch)
-	if plain["text_sha256"] == "" || plain["text_sha256"] == nil || plain["bullet_id"] != nil {
+	if plain := manifestBullet(t, mustKB(t, d), dbtAch); plain["bullet_id"] != nil {
 		t.Errorf("bullet without an id: %v", plain)
 	}
 	setBullets(t, d, dbtAch, map[string]any{"id": "short", "text": "Built dbt pipelines."})
 	kb := mustKB(t, d)
-	first := manifestBullet(t, kb, dbtAch)
-	if first["bullet_id"] != dbtAch+"#short" || first["text_sha256"] != textHash("Built dbt pipelines.") {
-		t.Errorf("got %v", first)
+	if got := manifestBullet(t, kb, dbtAch); got["bullet_id"] != dbtAch+"#short" {
+		t.Errorf("got %v", got)
 	}
 	res, _ := Resolve(kb, "RES-fde-ai", "", nil)
 	found := false
 	for _, b := range res.Experience[0].Bullets {
-		found = found || b.BulletID == dbtAch+"#short" && b.TextSHA256 == first["text_sha256"]
+		found = found || b.BulletID == dbtAch+"#short" && b.Text == "Built dbt pipelines."
 	}
 	if !found {
 		t.Errorf("resolved bullets: %+v", res.Experience[0].Bullets)
-	}
-	texts := res.Manifest.Texts
-	if texts.Headline != textHash(res.Headline) || texts.Summary != textHash(res.Summary) ||
-		len(texts.RoleSummaries) != 1 || texts.RoleSummaries["ROLE-northwind-fde"] != textHash(res.Experience[0].Summary) {
-		t.Errorf("texts: %+v", texts)
-	}
-	setBullets(t, d, dbtAch, map[string]any{"id": "short", "text": "Built 40 dbt pipelines."})
-	if edited := manifestBullet(t, mustKB(t, d), dbtAch); edited["bullet_id"] != first["bullet_id"] || edited["text_sha256"] == first["text_sha256"] {
-		t.Errorf("edited wording: %v", edited)
-	}
-	setField(t, d, "resumes", "RES-fde-ai", "include_summary", false)
-	if got := manifestFor(t, mustKB(t, d), "RES-fde-ai").Texts.Summary; got != "" {
-		t.Error("a summary that is not printed has a hash")
 	}
 }
 
@@ -119,29 +105,23 @@ func TestSnapshot(t *testing.T) {
 		t.Fatal(err)
 	}
 	files := readAll(t, out)
-	if got := sortedKeys2(files); !reflect.DeepEqual(got, []string{"cv.yaml", "job.txt", "manifest.json", "resolved.json"}) {
+	if got := sortedKeys2(files); !reflect.DeepEqual(got, []string{"cv.yaml", "job.txt", "resolved.json"}) {
 		t.Fatalf("files: %v", got)
 	}
 	if files["job.txt"] != string(jd) || files["cv.yaml"] != string(exportAs(t, kb, "RES-fde-ai", "rendercv", string(jd))) {
 		t.Error("job.txt or cv.yaml differs from its source")
 	}
-	var m struct {
-		Version string            `json:"workgraph_version"`
-		Records string            `json:"records_sha256"`
-		JD      string            `json:"jd_sha256"`
-		Files   map[string]string `json:"files"`
-		Resume  string            `json:"resume"`
-		Bullets []any             `json:"bullets"`
-	}
-	if err := json.Unmarshal([]byte(files["manifest.json"]), &m); err != nil {
+	var m ResolvedResume
+	if err := json.Unmarshal([]byte(files["resolved.json"]), &m); err != nil {
 		t.Fatal(err)
 	}
-	if m.Version != Version || m.Records == "" || m.JD != textHash(string(jd)) || m.Resume != "RES-fde-ai" || len(m.Bullets) == 0 {
+	if m.WorkgraphVersion != Version || m.ResumeID != "RES-fde-ai" || len(m.Manifest.Bullets) == 0 || len(m.Manifest.Wordings) <= len(m.Manifest.Bullets) {
 		t.Errorf("manifest: %+v", m)
 	}
-	for _, n := range []string{"cv.yaml", "job.txt", "resolved.json"} {
-		if m.Files[n] != textHash(files[n]) {
-			t.Errorf("hash of %s is wrong", n)
+	hash := regexp.MustCompile(`(?i)sha256|[0-9a-f]{40}`)
+	for n, text := range files {
+		if got := hash.FindString(text); got != "" {
+			t.Errorf("%s holds a hash: %s", n, got)
 		}
 	}
 
@@ -198,7 +178,7 @@ func TestSnapshotIntoAnExistingFolder(t *testing.T) {
 	if err := Snapshot(kb, "RES-fde-ai", nil, none); err != nil {
 		t.Fatal(err)
 	}
-	if got := sortedKeys2(readAll(t, none)); len(got) != 3 {
+	if got := sortedKeys2(readAll(t, none)); len(got) != 2 {
 		t.Errorf("without a job description: %v", got)
 	}
 }

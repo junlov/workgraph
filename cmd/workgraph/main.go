@@ -12,8 +12,6 @@
 package main
 
 import (
-	"crypto/sha256"
-	"encoding/hex"
 	"encoding/json"
 	"flag"
 	"fmt"
@@ -390,8 +388,8 @@ func cmdExport(args []string) int {
 		m := res.Manifest
 		b, _ := json.MarshalIndent(map[string]any{
 			"resume": m.Resume, "focus": m.Focus, "jd_ranking": m.JDRanking, "included": m.Included,
-			"bullets": m.Bullets, "texts_sha256": m.Texts, "wordings": m.Wordings, "left_out": m.LeftOut, "jd_ranking_by_owner": m.JDRankingByOwner,
-			"jd": nilIfEmptyStr(*jd), "format": *format, "output": outPath, "output_sha256": sha(data),
+			"bullets": m.Bullets, "wordings": m.Wordings, "left_out": m.LeftOut, "jd_ranking_by_owner": m.JDRankingByOwner,
+			"jd": nilIfEmptyStr(*jd), "format": *format, "output": outPath,
 		}, "", "  ")
 		if err := writeOut(*manifest, append(b, '\n')); err != nil {
 			fmt.Fprintln(os.Stderr, err)
@@ -548,11 +546,6 @@ func nilIfEmptyStr(s string) any {
 		return nil
 	}
 	return s
-}
-
-func sha(b []byte) string {
-	h := sha256.Sum256(b)
-	return hex.EncodeToString(h[:])
 }
 
 func cmdATS(args []string) int {

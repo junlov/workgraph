@@ -15,7 +15,6 @@ type Bullet struct {
 	AchievementID string `json:"achievement_id"`
 	BulletID      string `json:"bullet_id,omitempty"`
 	Text          string `json:"text"`
-	TextSHA256    string `json:"text_sha256,omitempty"`
 	Label         string `json:"label,omitempty"`
 }
 
@@ -130,13 +129,6 @@ type LeftOut struct {
 	Reason string `json:"reason"`
 }
 
-// Texts holds the hashes of printed text that is not a bullet.
-type Texts struct {
-	Headline      string            `json:"headline,omitempty"`
-	Summary       string            `json:"summary,omitempty"`
-	RoleSummaries map[string]string `json:"role_summaries,omitempty"` // role id -> sha256
-}
-
 // Manifest lists the record ids a resume used and left out.
 type Manifest struct {
 	Resume           string              `json:"resume"`
@@ -144,7 +136,6 @@ type Manifest struct {
 	JDRanking        bool                `json:"jd_ranking"`
 	Included         map[string][]string `json:"included"`
 	Bullets          []map[string]any    `json:"bullets"`
-	Texts            Texts               `json:"texts_sha256"`
 	Wordings         []Wording           `json:"wordings,omitempty"`
 	LeftOut          []LeftOut           `json:"left_out"`
 	JDRankingByOwner map[string]any      `json:"jd_ranking_by_owner,omitempty"`
@@ -152,6 +143,7 @@ type Manifest struct {
 
 // ResolvedResume is the renderer-agnostic view of one resume.
 type ResolvedResume struct {
+	WorkgraphVersion     string            `json:"workgraph_version"`
 	ResumeID             string            `json:"resume_id"`
 	Name                 string            `json:"name,omitempty"`
 	Focus                string            `json:"focus"`
@@ -416,8 +408,7 @@ func (rs *resolver) selectAchievements(ownerKey, ownerID string, childRoles []st
 	for _, c := range cands {
 		rs.man.Included["achievements"] = append(rs.man.Included["achievements"], c.id)
 		bullet := Bullet{AchievementID: c.id, Text: strings.TrimSpace(asStr(c.b["text"])), Label: asStr(c.b["label"])}
-		bullet.TextSHA256 = textHash(bullet.Text)
-		entry := map[string]any{"id": c.id, "owner": asStr(c.a[ownerKey]), "label": c.b["label"], "text_sha256": bullet.TextSHA256}
+		entry := map[string]any{"id": c.id, "owner": asStr(c.a[ownerKey]), "label": c.b["label"]}
 		if id := asStr(c.b["id"]); id != "" {
 			bullet.BulletID = c.id + "#" + id
 			entry["bullet_id"] = bullet.BulletID
@@ -812,22 +803,6 @@ func (rs *resolver) languages() []LanguageEntry {
 	return out
 }
 
-func textsOf(r *ResolvedResume) Texts {
-	t := Texts{RoleSummaries: map[string]string{}}
-	if r.Headline != "" {
-		t.Headline = textHash(r.Headline)
-	}
-	if r.Summary != "" {
-		t.Summary = textHash(r.Summary)
-	}
-	for _, e := range r.Experience {
-		if e.Summary != "" {
-			t.RoleSummaries[e.ID] = textHash(e.Summary)
-		}
-	}
-	return t
-}
-
 // Resolve picks and orders the records for one resume. jdText is optional; when
 // given, achievements are ranked by scorer (nil means DefaultScorer).
 func Resolve(kb KB, resumeID string, jdText string, scorer Scorer) (*ResolvedResume, error) {
@@ -864,7 +839,8 @@ func ResolveSelected(kb KB, resumeID string, jdText string, scorer Scorer, sel *
 	rs.man.Included["persons"] = append(rs.man.Included["persons"], asStr(person["id"]))
 
 	out := &ResolvedResume{
-		ResumeID: resumeID, Name: asStr(r["name"]), Focus: rs.focus,
+		WorkgraphVersion: Version,
+		ResumeID:         resumeID, Name: asStr(r["name"]), Focus: rs.focus,
 		Person: Person{ID: asStr(person["id"]), Name: asStr(person["name"]), Email: asStr(person["email"]),
 			Location: asStr(person["location"]), Website: asStr(person["website"]), LinkedIn: asStr(person["linkedin"]),
 			GitHub: asStr(person["github"])},
@@ -901,7 +877,6 @@ func ResolveSelected(kb KB, resumeID string, jdText string, scorer Scorer, sel *
 	if err := rs.checkSelected(); err != nil {
 		return nil, err
 	}
-	rs.man.Texts = textsOf(out)
 	rs.man.Wordings = rs.printedWordings(out)
 	out.Certifications = rs.certifications()
 	out.Education = rs.education()

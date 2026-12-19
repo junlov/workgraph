@@ -2,8 +2,6 @@ package workgraph
 
 import (
 	"bytes"
-	"crypto/sha256"
-	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -13,38 +11,7 @@ import (
 )
 
 // Version is the workgraph version, written into snapshots.
-const Version = "0.3.1"
-
-// snapshotManifest is a manifest that also names what the snapshot was made from.
-type snapshotManifest struct {
-	Manifest
-	WorkgraphVersion string            `json:"workgraph_version"`
-	RecordsSHA256    string            `json:"records_sha256"`
-	JDSHA256         string            `json:"jd_sha256,omitempty"`
-	Files            map[string]string `json:"files"` // file name -> sha256
-}
-
-func byteHash(b []byte) string {
-	h := sha256.Sum256(b)
-	return hex.EncodeToString(h[:])
-}
-
-func textHash(s string) string { return byteHash([]byte(s)) }
-
-// recordsHash is the same for the same records in either storage layout.
-func recordsHash(kb KB) (string, error) {
-	used := map[string]any{}
-	for k, v := range kb {
-		if k == "approvals" { // approving text does not change the records
-			continue
-		}
-		if m, isMap := v.(map[string]any); v != nil && !(isMap && len(m) == 0) {
-			used[k] = v
-		}
-	}
-	b, err := json.Marshal(used)
-	return byteHash(b), err
-}
+const Version = "0.4.0"
 
 func indentedJSON(v any) ([]byte, error) {
 	b, err := json.MarshalIndent(v, "", "  ")
@@ -52,7 +19,7 @@ func indentedJSON(v any) ([]byte, error) {
 }
 
 // Snapshot writes to dir exactly what one application says: the resolved resume,
-// its manifest, the RenderCV file and, unless jd is nil, the job description.
+// the RenderCV file and, unless jd is nil, the job description.
 // It never overwrites a file. The knowledge base must already have passed Validate.
 // When the knowledge base uses approvals, every printed wording must be approved.
 func Snapshot(kb KB, resumeID string, jd []byte, dir string) error {
@@ -80,27 +47,15 @@ func SnapshotSelected(kb KB, resumeID string, jd []byte, sel *Selection, dir str
 	if err != nil {
 		return err
 	}
-	records, err := recordsHash(kb)
-	if err != nil {
-		return err
-	}
 	files := map[string][]byte{"resolved.json": resolved, "cv.yaml": cv}
-	m := snapshotManifest{Manifest: res.Manifest, WorkgraphVersion: Version, RecordsSHA256: records, Files: map[string]string{}}
 	if jd != nil {
 		files["job.txt"] = jd
-		m.JDSHA256 = byteHash(jd)
 	}
 	if sel != nil {
 		files["selection.yaml"] = sel.raw
 	}
-	for name, b := range files {
-		m.Files[name] = byteHash(b)
-	}
-	if files["manifest.json"], err = indentedJSON(m); err != nil {
-		return err
-	}
 
-	for _, name := range []string{"manifest.json", "resolved.json", "cv.yaml", "job.txt", "selection.yaml"} {
+	for _, name := range []string{"resolved.json", "cv.yaml", "job.txt", "selection.yaml"} {
 		old, err := os.ReadFile(filepath.Join(dir, name))
 		if errors.Is(err, os.ErrNotExist) {
 			continue

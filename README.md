@@ -153,10 +153,9 @@ Fields that classify records (`disciplines`, `Skill.category`, `Resume.focus`, `
 
 | File | What it holds |
 |---|---|
-| `resolved.json` | All the text of the resume |
+| `resolved.json` | All the text of the resume, the ids of the records used and left out, the name of each printed wording, and the workgraph version |
 | `cv.yaml` | The RenderCV file |
 | `job.txt` | The job description, when you pass `--jd` |
-| `manifest.json` | The records used and left out, the hash of every printed wording, the workgraph version, and the hashes of the records, the job description and the files |
 
 A snapshot is never overwritten. The folder can hold other files, such as a cover letter. To export it again after your records change:
 
@@ -173,7 +172,7 @@ bullets:
     text: Built dbt pipelines with 400+ tests that load finance data nightly.
 ```
 
-The manifest then names it `ACH-northwind-dbt-pipeline#short`. The name stays the same when you edit the text, and `text_sha256` changes. Bullets without an id have only the hash. To learn what gets replies, keep the outcome in your own tracker with a link to the snapshot folder.
+`resolved.json` then names it `ACH-northwind-dbt-pipeline#short`. The name stays the same when you edit the text. The file is plain JSON with record ids, so you can load it into a database or a graph. To learn what gets replies, keep the outcome in your own tracker with a link to the snapshot folder.
 
 Snapshots hold personal data. Keep them in a private repository.
 
