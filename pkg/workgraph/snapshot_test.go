@@ -105,22 +105,17 @@ func TestSnapshot(t *testing.T) {
 		t.Fatal(err)
 	}
 	files := readAll(t, out)
-	if got := sortedKeys2(files); !reflect.DeepEqual(got, []string{"cv.yaml", "job.txt", "manifest.json", "resolved.json"}) {
+	if got := sortedKeys2(files); !reflect.DeepEqual(got, []string{"cv.yaml", "job.txt", "resolved.json"}) {
 		t.Fatalf("files: %v", got)
 	}
 	if files["job.txt"] != string(jd) || files["cv.yaml"] != string(exportAs(t, kb, "RES-fde-ai", "rendercv", string(jd))) {
 		t.Error("job.txt or cv.yaml differs from its source")
 	}
-	var m struct {
-		Version  string `json:"workgraph_version"`
-		Resume   string `json:"resume"`
-		Bullets  []any  `json:"bullets"`
-		Wordings []any  `json:"wordings"`
-	}
-	if err := json.Unmarshal([]byte(files["manifest.json"]), &m); err != nil {
+	var m ResolvedResume
+	if err := json.Unmarshal([]byte(files["resolved.json"]), &m); err != nil {
 		t.Fatal(err)
 	}
-	if m.Version != Version || m.Resume != "RES-fde-ai" || len(m.Bullets) == 0 || len(m.Wordings) <= len(m.Bullets) {
+	if m.WorkgraphVersion != Version || m.ResumeID != "RES-fde-ai" || len(m.Manifest.Bullets) == 0 || len(m.Manifest.Wordings) <= len(m.Manifest.Bullets) {
 		t.Errorf("manifest: %+v", m)
 	}
 	hash := regexp.MustCompile(`(?i)sha256|[0-9a-f]{40}`)
@@ -183,7 +178,7 @@ func TestSnapshotIntoAnExistingFolder(t *testing.T) {
 	if err := Snapshot(kb, "RES-fde-ai", nil, none); err != nil {
 		t.Fatal(err)
 	}
-	if got := sortedKeys2(readAll(t, none)); len(got) != 3 {
+	if got := sortedKeys2(readAll(t, none)); len(got) != 2 {
 		t.Errorf("without a job description: %v", got)
 	}
 }

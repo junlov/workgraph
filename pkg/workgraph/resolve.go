@@ -143,6 +143,7 @@ type Manifest struct {
 
 // ResolvedResume is the renderer-agnostic view of one resume.
 type ResolvedResume struct {
+	WorkgraphVersion     string            `json:"workgraph_version"`
 	ResumeID             string            `json:"resume_id"`
 	Name                 string            `json:"name,omitempty"`
 	Focus                string            `json:"focus"`
@@ -838,7 +839,8 @@ func ResolveSelected(kb KB, resumeID string, jdText string, scorer Scorer, sel *
 	rs.man.Included["persons"] = append(rs.man.Included["persons"], asStr(person["id"]))
 
 	out := &ResolvedResume{
-		ResumeID: resumeID, Name: asStr(r["name"]), Focus: rs.focus,
+		WorkgraphVersion: Version,
+		ResumeID:         resumeID, Name: asStr(r["name"]), Focus: rs.focus,
 		Person: Person{ID: asStr(person["id"]), Name: asStr(person["name"]), Email: asStr(person["email"]),
 			Location: asStr(person["location"]), Website: asStr(person["website"]), LinkedIn: asStr(person["linkedin"]),
 			GitHub: asStr(person["github"])},

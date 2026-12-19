@@ -292,7 +292,7 @@ func TestSnapshotKeepsItsSelection(t *testing.T) {
 		t.Fatal(err)
 	}
 	files := readAll(t, dir)
-	if files["selection.yaml"] != text || !strings.Contains(files["manifest.json"], `"wording": "RES-fde-ai#data"`) {
-		t.Errorf("manifest: %s", files["manifest.json"])
+	if files["selection.yaml"] != text || !strings.Contains(files["resolved.json"], `"wording": "RES-fde-ai#data"`) {
+		t.Errorf("manifest: %s", files["resolved.json"])
 	}
 }

@@ -5,6 +5,7 @@ Manifests and resolved resumes hold a hash for almost every line. The hashes mak
 ## What Changes
 
 - **BREAKING** Remove every hash from `resolved.json`, the snapshot manifest and the export manifest.
+- **BREAKING** `snapshot` does not write `manifest.json`. `resolved.json` already holds the manifest, and now also the workgraph version.
 - Keep the record ids, the bullet ids, the names of the printed wordings and the workgraph version.
 
 `approvals.yaml` is optional and still uses hashes, because an approval is for exact words.
@@ -13,7 +14,7 @@ Manifests and resolved resumes hold a hash for almost every line. The hashes mak
 
 ### Modified Capabilities
 - `resume-resolution`: printed wordings have names, not hashes
-- `application-snapshot`: the manifest names records and wordings only
+- `application-snapshot`: one file names the version, records and wordings
 
 ## Impact
 

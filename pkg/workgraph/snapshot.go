@@ -13,19 +13,13 @@ import (
 // Version is the workgraph version, written into snapshots.
 const Version = "0.4.0"
 
-// snapshotManifest is a manifest that also names the workgraph version.
-type snapshotManifest struct {
-	Manifest
-	WorkgraphVersion string `json:"workgraph_version"`
-}
-
 func indentedJSON(v any) ([]byte, error) {
 	b, err := json.MarshalIndent(v, "", "  ")
 	return append(b, '\n'), err
 }
 
 // Snapshot writes to dir exactly what one application says: the resolved resume,
-// its manifest, the RenderCV file and, unless jd is nil, the job description.
+// the RenderCV file and, unless jd is nil, the job description.
 // It never overwrites a file. The knowledge base must already have passed Validate.
 // When the knowledge base uses approvals, every printed wording must be approved.
 func Snapshot(kb KB, resumeID string, jd []byte, dir string) error {
@@ -54,18 +48,14 @@ func SnapshotSelected(kb KB, resumeID string, jd []byte, sel *Selection, dir str
 		return err
 	}
 	files := map[string][]byte{"resolved.json": resolved, "cv.yaml": cv}
-	m := snapshotManifest{Manifest: res.Manifest, WorkgraphVersion: Version}
 	if jd != nil {
 		files["job.txt"] = jd
 	}
 	if sel != nil {
 		files["selection.yaml"] = sel.raw
 	}
-	if files["manifest.json"], err = indentedJSON(m); err != nil {
-		return err
-	}
 
-	for _, name := range []string{"manifest.json", "resolved.json", "cv.yaml", "job.txt", "selection.yaml"} {
+	for _, name := range []string{"resolved.json", "cv.yaml", "job.txt", "selection.yaml"} {
 		old, err := os.ReadFile(filepath.Join(dir, name))
 		if errors.Is(err, os.ErrNotExist) {
 			continue
