@@ -165,10 +165,12 @@ func Validate(path string, opts *ValidateOptions) ValidationResult {
 		schemaPath = opts.SchemaPath
 	}
 	kb, errs := LoadKB(path, lo)
-	crossChecks(kb, &errs, lo.collections())
+	cols := kb.Collections(lo)
+	refChecks(kb, &errs, cols)
+	crossChecks(kb, &errs)
 	dateChecks(kb, &errs)
 	taxonomyChecks(kb, &errs)
-	serrs := schemaErrors(kb, schemaPath, lo.collections())
+	serrs := schemaErrors(kb, schemaPath, cols)
 	res := ValidationResult{KB: kb, Errors: errs, Warnings: tagWarnings(kb), SchemaOK: len(serrs) == 0}
 	if len(serrs) > 0 {
 		res.SchemaOutput = strings.Join(serrs, "\n")
@@ -233,37 +235,8 @@ func label(target string) string {
 	return strings.TrimSuffix(target, "s")
 }
 
-func crossChecks(kb KB, errs *[]string, cols []Collection) {
-	ids := map[string]map[string]bool{}
-	for _, c := range cols {
-		if c.Singleton {
-			continue
-		}
-		s := map[string]bool{}
-		for k := range kb.coll(c.Key) {
-			s[k] = true
-		}
-		ids[c.Key] = s
-	}
-	known := func(t string) map[string]bool {
-		if ids[t] == nil {
-			return map[string]bool{}
-		}
-		return ids[t]
-	}
-	fk := func(where string, value any, target string) {
-		if value == nil {
-			return
-		}
-		if !known(target)[asStr(value)] {
-			*errs = append(*errs, fmt.Sprintf("%s: '%s' is not a known %s id", where, asStr(value), label(target)))
-		}
-	}
-	fks := func(where string, values any, target string) {
-		for _, v := range asList(values) {
-			fk(where, v, target)
-		}
-	}
+// crossChecks covers the rules a reference lookup cannot.
+func crossChecks(kb KB, errs *[]string) {
 	roles := kb.coll("roles")
 	for _, rid := range sortedKeys(roles) {
 		r := asMap(roles[rid])
@@ -273,8 +246,6 @@ func crossChecks(kb KB, errs *[]string, cols []Collection) {
 		if !truthy(r["company"]) {
 			*errs = append(*errs, fmt.Sprintf("roles/%s: missing company", rid))
 		}
-		fk("roles/"+rid+".company", nilIfEmpty(r, "company"), "companies")
-		fk("roles/"+rid+".parent_role", nilIfEmpty(r, "parent_role"), "roles")
 		if pr, ok := r["parent_role"].(string); ok && pr == rid {
 			*errs = append(*errs, fmt.Sprintf("roles/%s: parent_role points to itself", rid))
 		}
@@ -302,27 +273,12 @@ func crossChecks(kb KB, errs *[]string, cols []Collection) {
 		if n != 1 {
 			*errs = append(*errs, fmt.Sprintf("achievements/%s: must have exactly one of role or project (found %d)", aid, n))
 		}
-		fk("achievements/"+aid+".role", nilIfEmpty(a, "role"), "roles")
-		fk("achievements/"+aid+".project", nilIfEmpty(a, "project"), "projects")
-		fks("achievements/"+aid+".skills", a["skills"], "skills")
 	}
-	projects := kb.coll("projects")
-	for _, pid := range sortedKeys(projects) {
-		if p := asMap(projects[pid]); p != nil {
-			fks("projects/"+pid+".skills", p["skills"], "skills")
-		}
-	}
-	lists := [][2]string{{"roles", "roles"}, {"achievements", "achievements"}, {"projects", "projects"},
-		{"certifications", "certifications"}, {"education", "education"},
-		{"highlight_skills", "skills"}, {"hide_skills", "skills"}}
 	resumes := kb.coll("resumes")
 	for _, rid := range sortedKeys(resumes) {
 		r := asMap(resumes[rid])
 		if r == nil {
 			continue
-		}
-		for _, lt := range lists {
-			fks("resumes/"+rid+"."+lt[0], r[lt[0]], lt[1])
 		}
 		hide := map[string]bool{}
 		for _, s := range strList(r["hide_skills"]) {
@@ -359,14 +315,6 @@ func truthy(v any) bool {
 		return t
 	}
 	return true
-}
-
-func nilIfEmpty(m map[string]any, k string) any {
-	v, ok := m[k]
-	if !ok {
-		return nil
-	}
-	return v
 }
 
 type taxUse struct {

@@ -4,6 +4,7 @@
 //	workgraph resolve <records_dir|kb.yaml> --resume RES-id [--jd jd.txt] [--out resolved.json]
 //	workgraph export <records_dir|kb.yaml> --resume RES-id --format rendercv|markdown|json-resume [--out file] [--jd jd.txt] [--manifest manifest.json]
 //	workgraph ats <resume.pdf> [--jd jd.txt] [--kb records_dir|kb.yaml] [--keywords file.yaml] [--json]
+//	workgraph rename <records_dir|kb.yaml> OLD-id NEW-id [--dry-run]
 //	workgraph exporters
 package main
 
@@ -20,7 +21,7 @@ import (
 	"github.com/junlov/workgraph/pkg/workgraph"
 )
 
-const version = "0.0.2"
+const version = "0.1.0"
 
 func usage() {
 	fmt.Fprintf(os.Stderr, `workgraph %s - workgraph knowledge base checker and resume exporter
@@ -30,6 +31,7 @@ Usage:
   workgraph resolve <records_dir|kb.yaml> --resume RES-id [--jd jd.txt] [--out resolved.json]
   workgraph export <records_dir|kb.yaml> --resume RES-id [--format %s] [--out file] [--jd jd.txt] [--manifest manifest.json]
   workgraph ats <resume.pdf> [--jd jd.txt] [--kb records_dir|kb.yaml] [--keywords file.yaml] [--sections A,B] [--json]
+  workgraph rename <records_dir|kb.yaml> OLD-id NEW-id [--dry-run]
   workgraph exporters
 `, version, strings.Join(workgraph.ListExporters(), "|"))
 }
@@ -49,6 +51,8 @@ func main() {
 		code = cmdExport(os.Args[2:])
 	case "ats":
 		code = cmdATS(os.Args[2:])
+	case "rename":
+		code = cmdRename(os.Args[2:])
 	case "exporters":
 		for _, n := range workgraph.ListExporters() {
 			e, _ := workgraph.GetExporter(n)
@@ -84,7 +88,7 @@ func reorder(args []string) []string {
 	return append(flags, pos...)
 }
 
-var boolFlags = map[string]bool{"--json": true, "-json": true, "--no-validate": true}
+var boolFlags = map[string]bool{"--json": true, "-json": true, "--no-validate": true, "--dry-run": true, "-dry-run": true}
 
 func takesValue(flagName string) bool { return !boolFlags[flagName] }
 
@@ -123,7 +127,7 @@ func cmdCheck(args []string) int {
 	}
 	fmt.Println("Knowledge base:", path)
 	var counts []string
-	for _, c := range workgraph.DefaultCollections {
+	for _, c := range kb.Collections(nil) {
 		if c.Singleton {
 			n := 0
 			if kb[c.Key] != nil {
@@ -170,6 +174,38 @@ func cmdCheck(args []string) int {
 		return 0
 	}
 	return 1
+}
+
+func cmdRename(args []string) int {
+	fs := flag.NewFlagSet("rename", flag.ContinueOnError)
+	dryRun := fs.Bool("dry-run", false, "report what would change without writing")
+	if err := fs.Parse(reorder(args)); err != nil {
+		return 2
+	}
+	if fs.NArg() != 3 {
+		fmt.Fprintln(os.Stderr, "usage: workgraph rename <records_dir|kb.yaml> OLD-id NEW-id [--dry-run]")
+		return 2
+	}
+	res, err := workgraph.Rename(fs.Arg(0), fs.Arg(1), fs.Arg(2), *dryRun)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "error:", err)
+		return 1
+	}
+	verb := "renamed"
+	if *dryRun {
+		verb = "would rename"
+	}
+	fmt.Printf("%s %s -> %s: %d files, %d references\n", verb, fs.Arg(1), fs.Arg(2), len(res.Files), res.Refs)
+	for _, f := range res.Files {
+		fmt.Println("  " + f)
+	}
+	if len(res.Mentions) > 0 {
+		fmt.Println("text that still names the old id (not changed):")
+		for _, m := range res.Mentions {
+			fmt.Println("  " + m)
+		}
+	}
+	return 0
 }
 
 func sortedAnyKeys(m map[string]any) []string {

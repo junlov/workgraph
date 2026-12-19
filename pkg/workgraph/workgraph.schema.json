@@ -26,6 +26,17 @@
             "null"
           ]
         },
+        "former_ids": {
+          "description": "Ids this record had before. workgraph rename fills it in. A reference to a former id is an error that names the current id.",
+          "items": {
+            "pattern": "^[A-Z][A-Z0-9]*-[a-z0-9]+(-[a-z0-9]+)*$",
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
         "good_for": {
           "description": "Resume focuses this achievement suits. Empty means any.",
           "items": {
@@ -146,6 +157,17 @@
         "disciplines": {
           "description": "Open strings naming the kinds of work involved. Checked against taxonomy.disciplines if defined.",
           "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "former_ids": {
+          "description": "Ids this record had before. workgraph rename fills it in. A reference to a former id is an error that names the current id.",
+          "items": {
+            "pattern": "^[A-Z][A-Z0-9]*-[a-z0-9]+(-[a-z0-9]+)*$",
             "type": "string"
           },
           "type": [
@@ -329,6 +351,17 @@
             "null"
           ]
         },
+        "former_ids": {
+          "description": "Ids this record had before. workgraph rename fills it in. A reference to a former id is an error that names the current id.",
+          "items": {
+            "pattern": "^[A-Z][A-Z0-9]*-[a-z0-9]+(-[a-z0-9]+)*$",
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
         "good_for": {
           "items": {
             "type": "string"
@@ -395,6 +428,17 @@
             "null"
           ]
         },
+        "former_ids": {
+          "description": "Ids this record had before. workgraph rename fills it in. A reference to a former id is an error that names the current id.",
+          "items": {
+            "pattern": "^[A-Z][A-Z0-9]*-[a-z0-9]+(-[a-z0-9]+)*$",
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
         "good_for": {
           "items": {
             "type": "string"
@@ -442,6 +486,55 @@
       "title": "Certification",
       "type": "object"
     },
+    "CollectionDefinition": {
+      "additionalProperties": false,
+      "description": "An extra record type, such as publications or talks. workgraph check covers its file names, ids and references, not its other fields. Its records are not printed on resumes.",
+      "properties": {
+        "folder": {
+          "description": "Folder name, and the key in a single-file knowledge base, e.g. publications.",
+          "type": "string"
+        },
+        "prefix": {
+          "description": "Id prefix with its hyphen, e.g. \"PUB-\".",
+          "type": "string"
+        },
+        "refs": {
+          "description": "Fields that hold ids of other records.",
+          "items": {
+            "$ref": "#/$defs/CollectionRef"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "folder",
+        "prefix"
+      ],
+      "title": "CollectionDefinition",
+      "type": "object"
+    },
+    "CollectionRef": {
+      "additionalProperties": false,
+      "description": "A field of an extra record type that holds one id or a list of ids.",
+      "properties": {
+        "field": {
+          "type": "string"
+        },
+        "target": {
+          "description": "The collection it points to, e.g. roles.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "field",
+        "target"
+      ],
+      "title": "CollectionRef",
+      "type": "object"
+    },
     "Company": {
       "additionalProperties": false,
       "description": "An employer, client, or independent practice (id prefix COMP-).",
@@ -450,6 +543,17 @@
           "description": "Open string, e.g. \"enterprise\", \"consultancy\". Checked against taxonomy.company_types if defined.",
           "type": [
             "string",
+            "null"
+          ]
+        },
+        "former_ids": {
+          "description": "Ids this record had before. workgraph rename fills it in. A reference to a former id is an error that names the current id.",
+          "items": {
+            "pattern": "^[A-Z][A-Z0-9]*-[a-z0-9]+(-[a-z0-9]+)*$",
+            "type": "string"
+          },
+          "type": [
+            "array",
             "null"
           ]
         },
@@ -488,6 +592,17 @@
           "description": "Open string, e.g. \"enterprise\", \"consultancy\". Checked against taxonomy.company_types if defined.",
           "type": [
             "string",
+            "null"
+          ]
+        },
+        "former_ids": {
+          "description": "Ids this record had before. workgraph rename fills it in. A reference to a former id is an error that names the current id.",
+          "items": {
+            "pattern": "^[A-Z][A-Z0-9]*-[a-z0-9]+(-[a-z0-9]+)*$",
+            "type": "string"
+          },
+          "type": [
+            "array",
             "null"
           ]
         },
@@ -537,6 +652,17 @@
             "null"
           ]
         },
+        "former_ids": {
+          "description": "Ids this record had before. workgraph rename fills it in. A reference to a former id is an error that names the current id.",
+          "items": {
+            "pattern": "^[A-Z][A-Z0-9]*-[a-z0-9]+(-[a-z0-9]+)*$",
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
         "id": {
           "pattern": "^[A-Z][A-Z0-9]*-[a-z0-9]+(-[a-z0-9]+)*$",
           "type": "string"
@@ -576,6 +702,17 @@
           "pattern": "^\\d{4}(-(0[1-9]|1[0-2]))?$",
           "type": [
             "string",
+            "null"
+          ]
+        },
+        "former_ids": {
+          "description": "Ids this record had before. workgraph rename fills it in. A reference to a former id is an error that names the current id.",
+          "items": {
+            "pattern": "^[A-Z][A-Z0-9]*-[a-z0-9]+(-[a-z0-9]+)*$",
+            "type": "string"
+          },
+          "type": [
+            "array",
             "null"
           ]
         },
@@ -630,6 +767,17 @@
       "additionalProperties": false,
       "description": "A spoken language (id prefix LANG-).",
       "properties": {
+        "former_ids": {
+          "description": "Ids this record had before. workgraph rename fills it in. A reference to a former id is an error that names the current id.",
+          "items": {
+            "pattern": "^[A-Z][A-Z0-9]*-[a-z0-9]+(-[a-z0-9]+)*$",
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
         "id": {
           "pattern": "^[A-Z][A-Z0-9]*-[a-z0-9]+(-[a-z0-9]+)*$",
           "type": "string"
@@ -660,6 +808,17 @@
       "additionalProperties": false,
       "description": "A spoken language (id prefix LANG-).",
       "properties": {
+        "former_ids": {
+          "description": "Ids this record had before. workgraph rename fills it in. A reference to a former id is an error that names the current id.",
+          "items": {
+            "pattern": "^[A-Z][A-Z0-9]*-[a-z0-9]+(-[a-z0-9]+)*$",
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
         "id": {
           "pattern": "^[A-Z][A-Z0-9]*-[a-z0-9]+(-[a-z0-9]+)*$",
           "type": "string"
@@ -721,6 +880,17 @@
       "properties": {
         "email": {
           "type": "string"
+        },
+        "former_ids": {
+          "description": "Ids this record had before. workgraph rename fills it in. A reference to a former id is an error that names the current id.",
+          "items": {
+            "pattern": "^[A-Z][A-Z0-9]*-[a-z0-9]+(-[a-z0-9]+)*$",
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
         },
         "github": {
           "format": "uri",
@@ -789,6 +959,17 @@
           "pattern": "^(\\d{4}(-(0[1-9]|1[0-2]))?|present)$",
           "type": [
             "string",
+            "null"
+          ]
+        },
+        "former_ids": {
+          "description": "Ids this record had before. workgraph rename fills it in. A reference to a former id is an error that names the current id.",
+          "items": {
+            "pattern": "^[A-Z][A-Z0-9]*-[a-z0-9]+(-[a-z0-9]+)*$",
+            "type": "string"
+          },
+          "type": [
+            "array",
             "null"
           ]
         },
@@ -869,6 +1050,17 @@
           "pattern": "^(\\d{4}(-(0[1-9]|1[0-2]))?|present)$",
           "type": [
             "string",
+            "null"
+          ]
+        },
+        "former_ids": {
+          "description": "Ids this record had before. workgraph rename fills it in. A reference to a former id is an error that names the current id.",
+          "items": {
+            "pattern": "^[A-Z][A-Z0-9]*-[a-z0-9]+(-[a-z0-9]+)*$",
+            "type": "string"
+          },
+          "type": [
+            "array",
             "null"
           ]
         },
@@ -992,6 +1184,17 @@
         },
         "focus": {
           "type": "string"
+        },
+        "former_ids": {
+          "description": "Ids this record had before. workgraph rename fills it in. A reference to a former id is an error that names the current id.",
+          "items": {
+            "pattern": "^[A-Z][A-Z0-9]*-[a-z0-9]+(-[a-z0-9]+)*$",
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
         },
         "headline": {
           "type": "string"
@@ -1188,6 +1391,17 @@
         "focus": {
           "type": "string"
         },
+        "former_ids": {
+          "description": "Ids this record had before. workgraph rename fills it in. A reference to a former id is an error that names the current id.",
+          "items": {
+            "pattern": "^[A-Z][A-Z0-9]*-[a-z0-9]+(-[a-z0-9]+)*$",
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
         "headline": {
           "type": "string"
         },
@@ -1360,6 +1574,17 @@
           "pattern": "^(\\d{4}(-(0[1-9]|1[0-2]))?|present)$",
           "type": "string"
         },
+        "former_ids": {
+          "description": "Ids this record had before. workgraph rename fills it in. A reference to a former id is an error that names the current id.",
+          "items": {
+            "pattern": "^[A-Z][A-Z0-9]*-[a-z0-9]+(-[a-z0-9]+)*$",
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
         "hide": {
           "description": "Keep the role in your history but don't print it as its own entry. Its achievements still appear under a visible parent role.",
           "type": [
@@ -1482,6 +1707,17 @@
           "pattern": "^(\\d{4}(-(0[1-9]|1[0-2]))?|present)$",
           "type": "string"
         },
+        "former_ids": {
+          "description": "Ids this record had before. workgraph rename fills it in. A reference to a former id is an error that names the current id.",
+          "items": {
+            "pattern": "^[A-Z][A-Z0-9]*-[a-z0-9]+(-[a-z0-9]+)*$",
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
         "hide": {
           "description": "Keep the role in your history but don't print it as its own entry. Its achievements still appear under a visible parent role.",
           "type": [
@@ -1596,6 +1832,17 @@
             "null"
           ]
         },
+        "former_ids": {
+          "description": "Ids this record had before. workgraph rename fills it in. A reference to a former id is an error that names the current id.",
+          "items": {
+            "pattern": "^[A-Z][A-Z0-9]*-[a-z0-9]+(-[a-z0-9]+)*$",
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
         "hide": {
           "description": "Keep the skill in your history but leave it off resumes by default (e.g. HubSpot).",
           "type": [
@@ -1680,6 +1927,17 @@
           "description": "Optional ESCO / O*NET identifiers for the same concept.",
           "items": {
             "$ref": "#/$defs/ExternalCode"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "former_ids": {
+          "description": "Ids this record had before. workgraph rename fills it in. A reference to a former id is an error that names the current id.",
+          "items": {
+            "pattern": "^[A-Z][A-Z0-9]*-[a-z0-9]+(-[a-z0-9]+)*$",
+            "type": "string"
           },
           "type": [
             "array",
@@ -1852,6 +2110,16 @@
             "null"
           ]
         },
+        "collections": {
+          "description": "Optional extra record types. In the per-record layout this comes from records/collections.yaml.",
+          "items": {
+            "$ref": "#/$defs/CollectionDefinition"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
         "companies": {
           "additionalProperties": {
             "anyOf": [
@@ -1975,6 +2243,16 @@
         "null"
       ]
     },
+    "collections": {
+      "description": "Optional extra record types. In the per-record layout this comes from records/collections.yaml.",
+      "items": {
+        "$ref": "#/$defs/CollectionDefinition"
+      },
+      "type": [
+        "array",
+        "null"
+      ]
+    },
     "companies": {
       "additionalProperties": {
         "anyOf": [
@@ -2072,6 +2350,6 @@
   ],
   "title": "workgraph",
   "type": "object",
-  "version": "0.0.2"
+  "version": "0.1.0"
 }
 

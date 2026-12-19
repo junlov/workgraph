@@ -25,7 +25,7 @@ The [LinkML](https://linkml.io) schema is the source of truth. `make schema-json
 
 The pipeline has four steps:
 
-1. **Load**: a `records/` folder (one YAML file per record) or a single knowledge-base YAML file, plus an optional `taxonomy.yaml`.
+1. **Load**: a `records/` folder (one YAML file per record) or a single knowledge-base YAML file, plus an optional `taxonomy.yaml` and `collections.yaml`.
 2. **Check**: the embedded JSON Schema (required fields, types, date formats, unknown fields, ID pattern), plus file names, ID prefixes, duplicate IDs and YAML keys, broken references, dates out of order, and your optional taxonomy lists. A bullet tag that matches no resume focus is a warning.
 3. **Resolve**: `Resolve(kb, resumeID, jdText, scorer)` picks and orders records for one resume and returns a renderer-agnostic `ResolvedResume` with a manifest of included IDs and left-out IDs with the reason for each.
 4. **Export**: an `Exporter` turns the resolved resume into a format.
@@ -43,6 +43,7 @@ go build -o workgraph ./cmd/workgraph
 ./workgraph export examples/records --resume RES-fde-ai --format json-resume --out out/resume.json
 (cd out && rendercv render cv.yaml)
 ./workgraph ats out/rendercv_output/*.pdf --kb examples/records
+./workgraph rename examples/records SKILL-dbt SKILL-dbt-core --dry-run
 ./workgraph exporters
 ```
 
@@ -83,7 +84,30 @@ end_date: present
 
 Promotions and role changes are modeled as another `Role` at the same company, optionally linked with `parent_role`. `workgraph check` fails if a child role names a different company from its parent, because its bullets print under the parent.
 
-IDs are an uppercase prefix, a hyphen, and a lowercase slug, for example `ACH-northwind-dbt-pipeline`. The pattern `^[A-Z][A-Z0-9]*-[a-z0-9]+(-[a-z0-9]+)*$` accepts any prefix, so new record types (`PUB-`, `TALK-`, `AWARD-`) need no schema change. Register an extra collection in Go through `LoadOptions{Collections: cols}`, for `LoadKB` or `Validate`. Its file names, prefixes, duplicates and ID format are checked; its other fields are not, unless you pass a schema that defines them.
+IDs are an uppercase prefix, a hyphen, and a lowercase slug, for example `ACH-northwind-dbt-pipeline`. The pattern `^[A-Z][A-Z0-9]*-[a-z0-9]+(-[a-z0-9]+)*$` accepts any prefix, so new record types (`PUB-`, `TALK-`, `AWARD-`) need no schema change.
+
+### Extra record types
+
+Declare them in `records/collections.yaml` (or a top-level `collections:` block in a single-file KB), and every command accepts them:
+
+```yaml
+- folder: talks
+  prefix: TALK-
+  refs:                                 # optional: fields that hold ids of other records
+    - {field: role, target: roles}
+    - {field: skills, target: skills}
+```
+
+`workgraph check` covers their file names, IDs and the references you declare, not their other fields, and they are not printed on resumes. In Go, you can pass `LoadOptions{Collections: cols}` instead.
+
+### Renaming a record
+
+```bash
+./workgraph rename records ROLE-northwind-fde ROLE-northwind-engineer --dry-run
+./workgraph rename records ROLE-northwind-fde ROLE-northwind-engineer
+```
+
+This changes the record, its file name and every reference to it, and keeps comments and layout. The old ID goes into the record's `former_ids`, so a reference that still uses it gets an error naming the new ID. Nothing is written unless the knowledge base passes `workgraph check` before and after. Text that mentions the old ID is listed, not changed.
 
 `hide: true` keeps something in your history without putting it on resumes by default.
 
