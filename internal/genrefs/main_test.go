@@ -34,9 +34,13 @@ func TestGenerate(t *testing.T) {
 }
 
 // A reference the checker would miss must stop the build, not go unchecked.
-func TestGenerateRefusesNestedReferences(t *testing.T) {
-	nested := base + "      notes: {range: Note, inlined: true}\n  Note:\n    attributes:\n      about: {range: Team}\n"
-	if _, err := generate([]byte(nested)); err == nil || !strings.Contains(err.Error(), "Human.notes") {
-		t.Fatalf("got %v", err)
+func TestGenerateNestedReferences(t *testing.T) {
+	nested := base + "      notes: {range: Note, inlined: true}\n  Note:\n    attributes:\n"
+	out, err := generate([]byte(nested + "      about: {range: Team}\n"))
+	if err != nil || !strings.Contains(string(out), `{Inside: "notes", Field: "about", Target: "teams"}`) {
+		t.Fatalf("one level: %v\n%s", err, out)
+	}
+	if _, err := generate([]byte(nested + "      deep: {range: Deep}\n  Deep:\n    attributes:\n      about: {range: Team}\n")); err == nil || !strings.Contains(err.Error(), "Human.notes.deep") {
+		t.Fatalf("two levels: got %v", err)
 	}
 }

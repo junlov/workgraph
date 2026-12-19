@@ -1,16 +1,18 @@
 // Command workgraph checks a workgraph knowledge base and exports resumes.
 //
 //	workgraph check <records_dir|kb.yaml> [--schema file] [--assembled-out kb.yaml]
-//	workgraph resolve <records_dir|kb.yaml> [--resume RES-id] [--jd jd.txt] [--out resolved.json]
+//	workgraph resolve <records_dir|kb.yaml> [--resume RES-id] [--select file] [--jd jd.txt] [--out resolved.json]
 //	workgraph export <records_dir|kb.yaml> [--resume RES-id] --format rendercv|markdown|json-resume [--out file] [--jd jd.txt] [--manifest manifest.json]
 //	workgraph export <resolved.json> [--format ...] [--out file]
-//	workgraph snapshot <records_dir|kb.yaml> [--resume RES-id] [--jd jd.txt] --out <folder>
+//	workgraph snapshot <records_dir|kb.yaml> [--resume RES-id] [--select file] [--jd jd.txt] --out <folder>
+//	workgraph approve <records_dir|kb.yaml> WORDING... | --resume RES-id | --select file | --list
 //	workgraph ats <resume.pdf> [--jd jd.txt] [--kb records_dir|kb.yaml] [--keywords file.yaml] [--json]
 //	workgraph rename <records_dir|kb.yaml> OLD-id NEW-id [--dry-run]
 //	workgraph exporters
 package main
 
 import (
+	"bufio"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -28,10 +30,11 @@ func usage() {
 
 Usage:
   workgraph check <records_dir|kb.yaml> [--schema schema.json] [--assembled-out kb.yaml]
-  workgraph resolve <records_dir|kb.yaml> [--resume RES-id] [--jd jd.txt] [--out resolved.json]
+  workgraph resolve <records_dir|kb.yaml> [--resume RES-id] [--select file] [--jd jd.txt] [--out resolved.json]
   workgraph export <records_dir|kb.yaml> [--resume RES-id] [--format %s] [--out file] [--jd jd.txt] [--manifest manifest.json]
   workgraph export <resolved.json> [--format ...] [--out file]
-  workgraph snapshot <records_dir|kb.yaml> [--resume RES-id] [--jd jd.txt] --out <folder>
+  workgraph snapshot <records_dir|kb.yaml> [--resume RES-id] [--select file] [--jd jd.txt] --out <folder>
+  workgraph approve <records_dir|kb.yaml> WORDING... | --resume RES-id | --select file | --list
   workgraph ats <resume.pdf> [--jd jd.txt] [--kb records_dir|kb.yaml] [--keywords file.yaml] [--sections A,B] [--json]
   workgraph rename <records_dir|kb.yaml> OLD-id NEW-id [--dry-run]
   workgraph exporters
@@ -51,6 +54,8 @@ func main() {
 		code = cmdResolve(os.Args[2:])
 	case "export":
 		code = cmdExport(os.Args[2:])
+	case "approve":
+		code = cmdApprove(os.Args[2:])
 	case "snapshot":
 		code = cmdSnapshot(os.Args[2:])
 	case "ats":
@@ -92,7 +97,7 @@ func reorder(args []string) []string {
 	return append(flags, pos...)
 }
 
-var boolFlags = map[string]bool{"--json": true, "-json": true, "--no-validate": true, "--dry-run": true, "-dry-run": true}
+var boolFlags = map[string]bool{"--json": true, "-json": true, "--no-validate": true, "--dry-run": true, "-dry-run": true, "--list": true, "-list": true}
 
 func takesValue(flagName string) bool { return !boolFlags[flagName] }
 
@@ -279,6 +284,7 @@ func writeOut(path string, data []byte) error {
 func cmdResolve(args []string) int {
 	fs := flag.NewFlagSet("resolve", flag.ContinueOnError)
 	resume := fs.String("resume", "", "resume id, e.g. RES-fde-ai (may be left out when there is only one)")
+	selectPath := fs.String("select", "", "optional selection file: the headline, summary and bullets for one job")
 	jd := fs.String("jd", "", "optional job description text file")
 	out := fs.String("out", "-", "output resolved JSON (default stdout)")
 	schema := fs.String("schema", "", "JSON Schema file")
@@ -293,19 +299,21 @@ func cmdResolve(args []string) int {
 	if !ok {
 		return 1
 	}
-	if *resume, ok = pickResume(kb, *resume); !ok {
-		return 2
+	sel, code := choose(kb, resume, *selectPath)
+	if code != 0 {
+		return code
 	}
 	jdText, err := readJD(*jd)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		return 1
 	}
-	res, err := workgraph.Resolve(kb, *resume, jdText, nil)
+	res, err := workgraph.ResolveSelected(kb, *resume, jdText, nil, sel)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "error:", err)
 		return 1
 	}
+	warnUnapproved(kb, res)
 	b, _ := json.MarshalIndent(res, "", "  ")
 	if err := writeOut(*out, append(b, '\n')); err != nil {
 		fmt.Fprintln(os.Stderr, err)
@@ -317,6 +325,7 @@ func cmdResolve(args []string) int {
 func cmdExport(args []string) int {
 	fs := flag.NewFlagSet("export", flag.ContinueOnError)
 	resume := fs.String("resume", "", "resume id, e.g. RES-fde-ai (may be left out when there is only one)")
+	selectPath := fs.String("select", "", "optional selection file: the headline, summary and bullets for one job")
 	format := fs.String("format", "rendercv", "export format: "+strings.Join(workgraph.ListExporters(), ", "))
 	out := fs.String("out", "", "output file (default <resume>.<ext>; '-' for stdout)")
 	jd := fs.String("jd", "", "optional job description text file used to rank achievements")
@@ -340,8 +349,8 @@ func cmdExport(args []string) int {
 		return 1
 	}
 	if res != nil {
-		if *resume != "" || *jd != "" {
-			fmt.Fprintf(os.Stderr, "error: %s is already resolved; --resume and --jd need the records\n", fs.Arg(0))
+		if *resume != "" || *jd != "" || *selectPath != "" {
+			fmt.Fprintf(os.Stderr, "error: %s is already resolved; --resume, --jd and --select need the records\n", fs.Arg(0))
 			return 2
 		}
 		*resume = res.ResumeID
@@ -350,18 +359,20 @@ func cmdExport(args []string) int {
 		if !ok {
 			return 1
 		}
-		if *resume, ok = pickResume(kb, *resume); !ok {
-			return 2
+		sel, code := choose(kb, resume, *selectPath)
+		if code != 0 {
+			return code
 		}
 		jdText, err := readJD(*jd)
 		if err != nil {
 			fmt.Fprintln(os.Stderr, err)
 			return 1
 		}
-		if res, err = workgraph.Resolve(kb, *resume, jdText, nil); err != nil {
+		if res, err = workgraph.ResolveSelected(kb, *resume, jdText, nil, sel); err != nil {
 			fmt.Fprintln(os.Stderr, "error:", err)
 			return 1
 		}
+		warnUnapproved(kb, res)
 	}
 	data, err := exp.Export(res)
 	if err != nil {
@@ -380,7 +391,7 @@ func cmdExport(args []string) int {
 		m := res.Manifest
 		b, _ := json.MarshalIndent(map[string]any{
 			"resume": m.Resume, "focus": m.Focus, "jd_ranking": m.JDRanking, "included": m.Included,
-			"bullets": m.Bullets, "texts_sha256": m.Texts, "left_out": m.LeftOut, "jd_ranking_by_owner": m.JDRankingByOwner,
+			"bullets": m.Bullets, "texts_sha256": m.Texts, "wordings": m.Wordings, "left_out": m.LeftOut, "jd_ranking_by_owner": m.JDRankingByOwner,
 			"jd": nilIfEmptyStr(*jd), "format": *format, "output": outPath, "output_sha256": sha(data),
 		}, "", "  ")
 		if err := writeOut(*manifest, append(b, '\n')); err != nil {
@@ -403,21 +414,23 @@ func cmdExport(args []string) int {
 func cmdSnapshot(args []string) int {
 	fs := flag.NewFlagSet("snapshot", flag.ContinueOnError)
 	resume := fs.String("resume", "", "resume id, e.g. RES-fde-ai (may be left out when there is only one)")
+	selectPath := fs.String("select", "", "optional selection file: the headline, summary and bullets for one job")
 	jd := fs.String("jd", "", "optional job description text file; ranks achievements and is copied to job.txt")
 	out := fs.String("out", "", "folder for this application")
 	if err := fs.Parse(reorder(args)); err != nil {
 		return 2
 	}
 	if fs.NArg() != 1 || *out == "" {
-		fmt.Fprintln(os.Stderr, "usage: workgraph snapshot <records_dir|kb.yaml> [--resume RES-id] [--jd jd.txt] --out <folder>")
+		fmt.Fprintln(os.Stderr, "usage: workgraph snapshot <records_dir|kb.yaml> [--resume RES-id] [--select file] [--jd jd.txt] --out <folder>")
 		return 2
 	}
 	kb, ok := loadValid(fs.Arg(0), "", true)
 	if !ok {
 		return 1
 	}
-	if *resume, ok = pickResume(kb, *resume); !ok {
-		return 2
+	sel, code := choose(kb, resume, *selectPath)
+	if code != 0 {
+		return code
 	}
 	var jdText []byte
 	if *jd != "" {
@@ -427,11 +440,123 @@ func cmdSnapshot(args []string) int {
 			return 1
 		}
 	}
-	if err := workgraph.Snapshot(kb, *resume, jdText, *out); err != nil {
+	if err := workgraph.SnapshotSelected(kb, *resume, jdText, sel, *out); err != nil {
 		fmt.Fprintln(os.Stderr, "error:", err)
 		return 1
 	}
 	fmt.Printf("saved %s -> %s\n", *resume, *out)
+	return 0
+}
+
+// choose reads the selection, if any, and settles which resume to use.
+func choose(kb workgraph.KB, resume *string, selectPath string) (*workgraph.Selection, int) {
+	var sel *workgraph.Selection
+	if selectPath != "" {
+		var err error
+		if sel, err = workgraph.LoadSelection(selectPath); err != nil {
+			fmt.Fprintln(os.Stderr, "error:", err)
+			return nil, 1
+		}
+		if *resume == "" {
+			*resume = sel.Resume
+		}
+	}
+	var ok bool
+	if *resume, ok = pickResume(kb, *resume); !ok {
+		return nil, 2
+	}
+	return sel, 0
+}
+
+func warnUnapproved(kb workgraph.KB, res *workgraph.ResolvedResume) {
+	for _, w := range workgraph.Unapproved(kb, res.Manifest.Wordings) {
+		fmt.Fprintln(os.Stderr, "WARNING not approved:", w.Name)
+	}
+}
+
+// stdinIsTerminal is a variable so that tests can stand in for a person.
+var stdinIsTerminal = func() bool {
+	fi, err := os.Stdin.Stat()
+	return err == nil && fi.Mode()&os.ModeCharDevice != 0
+}
+
+func cmdApprove(args []string) int {
+	fs := flag.NewFlagSet("approve", flag.ContinueOnError)
+	resume := fs.String("resume", "", "approve what this resume prints")
+	selectPath := fs.String("select", "", "with a selection file: approve what its resume then prints")
+	list := fs.Bool("list", false, "list what is not approved, and change nothing")
+	if err := fs.Parse(reorder(args)); err != nil {
+		return 2
+	}
+	names := fs.Args()
+	byResume := *resume != "" || *selectPath != ""
+	if len(names) == 0 || (len(names) > 1) == byResume && !*list || *list && len(names) > 1 {
+		fmt.Fprintln(os.Stderr, `usage: workgraph approve <records_dir|kb.yaml> WORDING...
+       workgraph approve <records_dir|kb.yaml> --resume RES-id | --select file
+       workgraph approve <records_dir|kb.yaml> --list [--resume RES-id | --select file]`)
+		return 2
+	}
+	path, names := names[0], names[1:]
+	kb, ok := loadValid(path, "", true)
+	if !ok {
+		return 1
+	}
+	wordings := workgraph.AllWordings(kb)
+	if byResume {
+		sel, code := choose(kb, resume, *selectPath)
+		if code != 0 {
+			return code
+		}
+		res, err := workgraph.ResolveSelected(kb, *resume, "", nil, sel)
+		if err != nil {
+			fmt.Fprintln(os.Stderr, "error:", err)
+			return 1
+		}
+		wordings = res.Manifest.Wordings
+	}
+	if len(names) > 0 {
+		var chosen []workgraph.Wording
+		for _, name := range names {
+			found := false
+			for _, w := range wordings {
+				if w.Name == name {
+					chosen, found = append(chosen, w), true
+				}
+			}
+			if !found {
+				fmt.Fprintf(os.Stderr, "error: '%s' names no wording; see workgraph approve %s --list\n", name, path)
+				return 1
+			}
+		}
+		wordings = chosen
+	}
+	waiting := workgraph.NotListed(kb, wordings)
+	for _, w := range waiting {
+		fmt.Printf("%s\n    %s\n", w.Name, strings.ReplaceAll(w.Text, "\n", "\n    "))
+		for _, e := range w.Evidence {
+			fmt.Println("  from", e)
+		}
+		fmt.Println()
+	}
+	fmt.Printf("%s not approved\n", count(len(waiting), "wording"))
+	if *list || len(waiting) == 0 {
+		return 0
+	}
+	if !stdinIsTerminal() {
+		fmt.Fprintln(os.Stderr, "error: a person must approve this in a terminal")
+		return 1
+	}
+	fmt.Print("Is every word above true, and yours to send? Type yes to approve: ")
+	answer, _ := bufio.NewReader(os.Stdin).ReadString('\n')
+	if strings.TrimSpace(answer) != "yes" {
+		fmt.Println("nothing approved")
+		return 1
+	}
+	if err := workgraph.Approve(path, waiting); err != nil {
+		fmt.Fprintln(os.Stderr, "error:", err)
+		return 1
+	}
+	fmt.Printf("approved %s\n", count(len(waiting), "wording"))
 	return 0
 }
 

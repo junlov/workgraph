@@ -34,3 +34,10 @@ The system SHALL list the places where other text still names the old id, and SH
 #### Scenario: Id in a comment
 - **WHEN** a comment names the old id
 - **THEN** the command lists the file and line
+
+### Requirement: Approvals survive a rename
+The system SHALL update the renamed id in approvals and in `supported_by`, so that approved text stays approved.
+
+#### Scenario: Achievement with an approved bullet
+- **WHEN** an achievement with an approved bullet is renamed
+- **THEN** the bullet is still approved under its new name

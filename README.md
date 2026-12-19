@@ -177,6 +177,53 @@ The manifest then names it `ACH-northwind-dbt-pipeline#short`. The name stays th
 
 Snapshots hold personal data. Keep them in a private repository.
 
+## Tailoring a resume to one job
+
+A resume can hold other headlines and summaries. Each summary names the achievements behind it:
+
+```yaml
+# resumes/RES-fde-ai.yaml
+headline_options:
+  - id: platform
+    text: Platform Engineer
+summary_options:
+  - id: data
+    text: I build data pipelines that finance teams trust.
+    supported_by: [ACH-northwind-dbt-pipeline]
+```
+
+A selection file chooses from what is already written. Keep it outside the records:
+
+```yaml
+# applications/2026-01-example-fde/selection.yaml
+resume: RES-fde-ai
+headline: RES-fde-ai#platform
+summary: RES-fde-ai#data
+bullets: [ACH-northwind-dbt-pipeline#short, ACH-northwind-mcp-server]
+```
+
+```bash
+./workgraph snapshot records --select applications/2026-01-example-fde/selection.yaml --out applications/2026-01-example-fde
+```
+
+Parts you leave out use the resume's defaults. If you list bullets, only those are printed. A bullet that cannot be printed is an error.
+
+## Approving wording
+
+Use this when an agent helps write your records. It is off until you approve something.
+
+```bash
+./workgraph approve records --list                 # what is not approved
+./workgraph approve records --resume RES-fde-ai    # read and approve what one resume prints
+./workgraph approve records ACH-northwind-mcp-server
+```
+
+`approve` shows each text with the achievements behind it, and waits for you to type `yes`. It writes the name and hash of each text to `records/approvals.yaml`. From then on, `snapshot` refuses text that is not approved, and `resolve` and `export` warn. If a text changes, it needs approval again.
+
+Approval covers bullets, headlines, summaries, role summaries, alternative titles and skills lines. It does not cover facts such as dates, employers, official titles, project names and certifications.
+
+Approval prevents mistakes. It does not stop an agent that can edit `approvals.yaml`. Let agents work on a branch, and merge their changes yourself.
+
 ## Extending workgraph
 
 Import `github.com/junlov/workgraph/pkg/workgraph`.

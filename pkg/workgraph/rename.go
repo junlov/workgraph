@@ -148,15 +148,39 @@ func (f *yamlFile) renameRecord(rec *yaml.Node, oldID, newID string) error {
 			return f.replace(n, oldID)
 		}
 	}
-	at := f.offset(former)
-	if former.Style&yaml.FlowStyle != 0 {
-		sep := ""
-		if len(former.Content) > 0 {
-			sep = ", "
+	f.prepend(former, oldID)
+	return nil
+}
+
+// prepend adds items at the start of a list, in its own style.
+func (f *yamlFile) prepend(list *yaml.Node, items ...string) {
+	at := f.offset(list)
+	if list.Style&yaml.FlowStyle != 0 {
+		text := strings.Join(items, ", ")
+		if len(list.Content) > 0 {
+			text += ", "
 		}
-		f.insert(at+1, oldID+sep)
-	} else {
-		f.insert(at, "- "+oldID+f.newline()+strings.Repeat(" ", former.Column-1))
+		f.insert(at+1, text)
+		return
+	}
+	indent := f.newline() + strings.Repeat(" ", list.Column-1)
+	f.insert(at, "- "+strings.Join(items, indent+"- ")+indent)
+}
+
+// renameApprovals moves the record's approvals to its new name.
+func (f *yamlFile) renameApprovals(list *yaml.Node, oldID, newID string) error {
+	if _, inner := field(list, "approvals"); inner != nil {
+		list = inner
+	}
+	if list.Kind != yaml.SequenceNode {
+		return nil
+	}
+	for _, a := range list.Content {
+		if _, w := field(a, "wording"); w != nil && (w.Value == oldID || strings.HasPrefix(w.Value, oldID+"#")) {
+			if err := f.replace(w, newID+strings.TrimPrefix(w.Value, oldID)); err != nil {
+				return err
+			}
+		}
 	}
 	return nil
 }
@@ -165,13 +189,23 @@ func (f *yamlFile) renameRecord(rec *yaml.Node, oldID, newID string) error {
 func (f *yamlFile) renameRefs(rec *yaml.Node, c Collection, target, oldID, newID string) (int, error) {
 	n := 0
 	for _, r := range c.refs() {
-		_, v := field(rec, r.Field)
-		if v == nil || r.Target != target {
+		if r.Target != target {
 			continue
 		}
-		values := []*yaml.Node{v}
-		if v.Kind == yaml.SequenceNode {
-			values = v.Content
+		holders := []*yaml.Node{rec}
+		if r.Inside != "" {
+			holders = nil
+			if _, inner := field(rec, r.Inside); inner != nil {
+				holders = inner.Content
+			}
+		}
+		var values []*yaml.Node
+		for _, h := range holders {
+			if _, v := field(h, r.Field); v != nil && v.Kind == yaml.SequenceNode {
+				values = append(values, v.Content...)
+			} else if v != nil {
+				values = append(values, v)
+			}
 		}
 		for _, x := range values {
 			val := x.Value
@@ -286,9 +320,20 @@ func Rename(path, oldID, newID string, dryRun bool) (*RenameResult, error) {
 				finish(f)
 			}
 		}
+		f, err := openYAML(filepath.Join(path, approvalsFile))
+		if err == nil {
+			err = f.renameApprovals(f.root, oldID, newID)
+			finish(f)
+		}
+		if err != nil && !os.IsNotExist(err) {
+			return nil, err
+		}
 	} else {
 		f, err := openYAML(path)
 		if err != nil {
+			return nil, err
+		}
+		if err := f.renameApprovals(f.root, oldID, newID); err != nil {
 			return nil, err
 		}
 		for _, c := range cols {
@@ -319,7 +364,7 @@ func Rename(path, oldID, newID string, dryRun bool) (*RenameResult, error) {
 		finish(f)
 	}
 
-	if err := checkRenamed(path, info.IsDir(), changed, moved[0]); err != nil {
+	if err := checkChanged(path, info.IsDir(), changed, moved[0]); err != nil {
 		return nil, err
 	}
 	if dryRun {
@@ -344,8 +389,8 @@ func Rename(path, oldID, newID string, dryRun bool) (*RenameResult, error) {
 	return res, nil
 }
 
-// checkRenamed validates a copy of the knowledge base with the changes applied.
-func checkRenamed(path string, isDir bool, changed map[string][]byte, removed string) error {
+// checkChanged validates a copy of the knowledge base with the changes applied.
+func checkChanged(path string, isDir bool, changed map[string][]byte, removed string) error {
 	tmp, err := os.MkdirTemp("", "workgraph-rename-")
 	if err != nil {
 		return err
@@ -391,7 +436,7 @@ func checkRenamed(path string, isDir bool, changed map[string][]byte, removed st
 		return err
 	}
 	if r := Validate(check, nil); !r.OK() {
-		return fmt.Errorf("nothing changed: the renamed knowledge base would fail its checks: %s", strings.Join(append(r.Errors, r.SchemaOutput), "; "))
+		return fmt.Errorf("nothing changed: the result would fail its checks: %s", strings.Join(append(r.Errors, r.SchemaOutput), "; "))
 	}
 	return nil
 }

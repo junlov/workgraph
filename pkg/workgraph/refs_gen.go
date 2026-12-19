@@ -17,6 +17,7 @@ var schemaRefs = map[string][]Ref{
 		{Field: "skills", Target: "skills"},
 	},
 	"resumes": {
+		{Inside: "summary_options", Field: "supported_by", Target: "achievements"},
 		{Field: "roles", Target: "roles"},
 		{Field: "achievements", Target: "achievements"},
 		{Field: "projects", Target: "projects"},

@@ -8,7 +8,9 @@ import (
 //go:generate go run ../../internal/genrefs ../../schema/workgraph.yaml refs_gen.go
 
 // Ref names a field that holds the id (or a list of ids) of records in another collection.
+// Inside is set when the field belongs to the inlined objects of another field.
 type Ref struct {
+	Inside string
 	Field  string
 	Target string // collection key
 }
@@ -51,7 +53,7 @@ func withDeclared(base []Collection, declared any) ([]Collection, []string) {
 		return cols, []string{"collections: must be a list of {folder, prefix, refs}"}
 	}
 	var errs []string
-	taken := map[string]bool{"taxonomy": true, "collections": true}
+	taken := map[string]bool{"taxonomy": true, "collections": true, "approvals": true}
 	for _, c := range cols {
 		taken[c.Folder], taken[c.Key], taken[c.Prefix] = true, true, true
 	}
@@ -145,14 +147,23 @@ func refChecks(kb KB, errs *[]string, cols []Collection) {
 			rec := asMap(recs[id])
 			where := c.Key + "/" + id
 			for _, r := range c.refs() {
-				values, isList := rec[r.Field].([]any)
-				if !isList && rec[r.Field] != nil {
-					values = []any{rec[r.Field]}
-				}
-				for _, v := range values {
-					if s := asStr(v); live[s] != r.Target && !unreadable[s] {
-						*errs = append(*errs, fmt.Sprintf("%s.%s: '%s' is not a known %s id%s", where, r.Field, s, label(r.Target), idHint(former, s, ids[r.Target])))
+				check := func(at string, value any) {
+					values, isList := value.([]any)
+					if !isList && value != nil {
+						values = []any{value}
 					}
+					for _, v := range values {
+						if s := asStr(v); live[s] != r.Target && !unreadable[s] {
+							*errs = append(*errs, fmt.Sprintf("%s.%s: '%s' is not a known %s id%s", at, r.Field, s, label(r.Target), idHint(former, s, ids[r.Target])))
+						}
+					}
+				}
+				if r.Inside == "" {
+					check(where, rec[r.Field])
+					continue
+				}
+				for i, o := range asList(rec[r.Inside]) {
+					check(fmt.Sprintf("%s.%s[%d]", where, r.Inside, i), asMap(o)[r.Field])
 				}
 			}
 			for _, old := range strList(rec["former_ids"]) {

@@ -295,6 +295,27 @@
       "title": "AltTitle",
       "type": "object"
     },
+    "Approval": {
+      "additionalProperties": false,
+      "description": "The person's approval of one exact text. workgraph approve writes it. When a knowledge base has approvals, workgraph snapshot refuses text that is not approved.",
+      "properties": {
+        "sha256": {
+          "description": "Hash of the approved text.",
+          "pattern": "^[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "wording": {
+          "description": "Name of the wording, e.g. ACH-northwind-dbt-pipeline#short.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "wording",
+        "sha256"
+      ],
+      "title": "Approval",
+      "type": "object"
+    },
     "Bullet": {
       "additionalProperties": false,
       "description": "One way of wording an achievement on a resume.",
@@ -771,6 +792,25 @@
       "title": "ExternalCode",
       "type": "object"
     },
+    "HeadlineOption": {
+      "additionalProperties": false,
+      "description": "One more headline for a resume.",
+      "properties": {
+        "id": {
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "text"
+      ],
+      "title": "HeadlineOption",
+      "type": "object"
+    },
     "Language": {
       "additionalProperties": false,
       "description": "A spoken language (id prefix LANG-).",
@@ -1207,6 +1247,16 @@
         "headline": {
           "type": "string"
         },
+        "headline_options": {
+          "description": "Other headlines that a selection file can choose for one job.",
+          "items": {
+            "$ref": "#/$defs/HeadlineOption"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
         "hide_skills": {
           "description": "Skills this resume leaves out.",
           "items": {
@@ -1330,6 +1380,16 @@
           "description": "Summary paragraph, printed as written.",
           "type": [
             "string",
+            "null"
+          ]
+        },
+        "summary_options": {
+          "description": "Other summaries that a selection file can choose for one job.",
+          "items": {
+            "$ref": "#/$defs/SummaryOption"
+          },
+          "type": [
+            "array",
             "null"
           ]
         }
@@ -1413,6 +1473,16 @@
         "headline": {
           "type": "string"
         },
+        "headline_options": {
+          "description": "Other headlines that a selection file can choose for one job.",
+          "items": {
+            "$ref": "#/$defs/HeadlineOption"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
         "hide_skills": {
           "description": "Skills this resume leaves out.",
           "items": {
@@ -1536,6 +1606,16 @@
           "description": "Summary paragraph, printed as written.",
           "type": [
             "string",
+            "null"
+          ]
+        },
+        "summary_options": {
+          "description": "Other summaries that a selection file can choose for one job.",
+          "items": {
+            "$ref": "#/$defs/SummaryOption"
+          },
+          "type": [
+            "array",
             "null"
           ]
         }
@@ -1995,6 +2075,33 @@
       "title": "Skill",
       "type": "object"
     },
+    "SummaryOption": {
+      "additionalProperties": false,
+      "description": "One more summary for a resume.",
+      "properties": {
+        "id": {
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+          "type": "string"
+        },
+        "supported_by": {
+          "description": "The achievements that back up what it says. At least one.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "text": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "text",
+        "supported_by"
+      ],
+      "title": "SummaryOption",
+      "type": "object"
+    },
     "Taxonomy": {
       "additionalProperties": false,
       "description": "Optional per-person lists of allowed values for the open category fields. Each list is optional: a list that is absent accepts any non-empty string. A list that is present must contain every value records use in that field. Each entry is either a plain string, or {value, label} where label is the display text used in compiled output (language proficiencies are printed this way).",
@@ -2106,6 +2213,16 @@
           },
           "type": [
             "object",
+            "null"
+          ]
+        },
+        "approvals": {
+          "description": "Optional list of approved texts. In the per-record layout this comes from records/approvals.yaml.",
+          "items": {
+            "$ref": "#/$defs/Approval"
+          },
+          "type": [
+            "array",
             "null"
           ]
         },
@@ -2242,6 +2359,16 @@
         "null"
       ]
     },
+    "approvals": {
+      "description": "Optional list of approved texts. In the per-record layout this comes from records/approvals.yaml.",
+      "items": {
+        "$ref": "#/$defs/Approval"
+      },
+      "type": [
+        "array",
+        "null"
+      ]
+    },
     "certifications": {
       "additionalProperties": {
         "$ref": "#/$defs/Certification__identifier_optional"
@@ -2358,6 +2485,6 @@
   ],
   "title": "workgraph",
   "type": "object",
-  "version": "0.2.0"
+  "version": "0.3.0"
 }
 
