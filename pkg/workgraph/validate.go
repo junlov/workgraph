@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"sort"
 	"strings"
 	"sync"
@@ -21,6 +22,7 @@ import (
 type ValidationResult struct {
 	KB           KB
 	Errors       []string
+	Warnings     []string // likely mistakes that do not fail the check
 	SchemaOK     bool
 	SchemaOutput string
 }
@@ -88,8 +90,16 @@ func jsonRoundTrip(v any) any {
 	return out
 }
 
+// recordID is the RecordId pattern from schema/workgraph.yaml, for collections the schema does not define.
+var recordID = regexp.MustCompile(`^[A-Z][A-Z0-9]*-[a-z0-9]+(-[a-z0-9]+)*$`)
+
 // SchemaErrors validates an assembled KB against the JSON Schema.
 func SchemaErrors(kb KB, schemaPath string) []string {
+	return schemaErrors(kb, schemaPath, nil)
+}
+
+// schemaErrors checks collections the schema does not define for id format only.
+func schemaErrors(kb KB, schemaPath string, cols []Collection) []string {
 	var sch *jsonschema.Schema
 	var err error
 	if schemaPath != "" {
@@ -100,18 +110,39 @@ func SchemaErrors(kb KB, schemaPath string) []string {
 	if err != nil {
 		return []string{fmt.Sprintf("schema: %v", err)}
 	}
-	inst := jsonRoundTrip(map[string]any(kb))
-	if err := sch.Validate(inst); err != nil {
-		var lines []string
+	var lines []string
+	known := map[string]any{}
+	for k, v := range kb {
+		known[k] = v
+	}
+	root := sch
+	for root.Ref != nil {
+		root = root.Ref
+	}
+	for _, c := range cols {
+		if _, defined := root.Properties[c.Key]; defined {
+			continue
+		}
+		delete(known, c.Key)
+		ids := sortedKeys(kb.coll(c.Key))
+		if c.Singleton {
+			ids = []string{asStr(kb.coll(c.Key)["id"])}
+		}
+		for _, id := range ids {
+			if !recordID.MatchString(id) {
+				lines = append(lines, fmt.Sprintf("/%s: id '%s' does not match pattern '%s'", c.Key, id, recordID))
+			}
+		}
+	}
+	if err := sch.Validate(jsonRoundTrip(known)); err != nil {
 		if ve, ok := err.(*jsonschema.ValidationError); ok {
 			collectLeafErrors(ve, &lines)
 		} else {
 			lines = append(lines, err.Error())
 		}
-		sort.Strings(lines)
-		return lines
 	}
-	return nil
+	sort.Strings(lines)
+	return lines
 }
 
 func collectLeafErrors(e *jsonschema.ValidationError, out *[]string) {
@@ -135,13 +166,61 @@ func Validate(path string, opts *ValidateOptions) ValidationResult {
 	}
 	kb, errs := LoadKB(path, lo)
 	crossChecks(kb, &errs, lo.collections())
+	dateChecks(kb, &errs)
 	taxonomyChecks(kb, &errs)
-	serrs := SchemaErrors(kb, schemaPath)
-	res := ValidationResult{KB: kb, Errors: errs, SchemaOK: len(serrs) == 0}
+	serrs := schemaErrors(kb, schemaPath, lo.collections())
+	res := ValidationResult{KB: kb, Errors: errs, Warnings: tagWarnings(kb), SchemaOK: len(serrs) == 0}
 	if len(serrs) > 0 {
 		res.SchemaOutput = strings.Join(serrs, "\n")
 	}
 	return res
+}
+
+// endsBefore reports whether partial date end is certainly before start, comparing
+// only the precision both have: 2022 is not known to be before 2022-06.
+func endsBefore(end, start string) bool {
+	if start == "" || end == "" || end == "present" {
+		return false
+	}
+	n := min(len(end), len(start))
+	return end[:n] < start[:n]
+}
+
+func dateChecks(kb KB, errs *[]string) {
+	for _, d := range [][3]string{{"roles", "start_date", "end_date"}, {"projects", "start_date", "end_date"},
+		{"certifications", "issued_date", "expires_date"}} {
+		coll := kb.coll(d[0])
+		for _, id := range sortedKeys(coll) {
+			rec := asMap(coll[id])
+			if start, end := asStr(rec[d[1]]), asStr(rec[d[2]]); endsBefore(end, start) {
+				*errs = append(*errs, fmt.Sprintf("%s/%s: %s '%s' is before %s '%s'", d[0], id, d[2], end, d[1], start))
+			}
+		}
+	}
+}
+
+// tagWarnings lists bullet tags that match no focus. Tags are free text, so this is
+// not an error, but such a tag never selects its bullet.
+func tagWarnings(kb KB) []string {
+	focuses := map[string]bool{}
+	for _, r := range kb.coll("resumes") {
+		focuses[asStr(asMap(r)["focus"])] = true
+	}
+	for _, e := range asList(asMap(kb["taxonomy"])["focuses"]) {
+		focuses[asStr(asMap(e)["value"])] = true
+	}
+	var out []string
+	achs := kb.coll("achievements")
+	for _, aid := range sortedKeys(achs) {
+		for i, b := range asList(asMap(achs[aid])["bullets"]) {
+			for _, tag := range strList(asMap(b)["tags"]) {
+				if !focuses[tag] {
+					out = append(out, fmt.Sprintf("achievements/%s.bullets[%d].tags: '%s' matches no resume focus, so it never selects this bullet", aid, i, tag))
+				}
+			}
+		}
+	}
+	return out
 }
 
 func label(target string) string {
@@ -202,6 +281,9 @@ func crossChecks(kb KB, errs *[]string, cols []Collection) {
 		if pr, ok := r["parent_role"].(string); ok {
 			if parent := asMap(roles[pr]); parent != nil && truthy(parent["parent_role"]) {
 				*errs = append(*errs, fmt.Sprintf("roles/%s: nested parent roles are not supported", rid))
+			} else if parent != nil && truthy(r["company"]) && truthy(parent["company"]) && asStr(r["company"]) != asStr(parent["company"]) {
+				*errs = append(*errs, fmt.Sprintf("roles/%s: company '%s' differs from parent_role %s company '%s' (its bullets print under the parent's company)",
+					rid, asStr(r["company"]), pr, asStr(parent["company"])))
 			}
 		}
 	}

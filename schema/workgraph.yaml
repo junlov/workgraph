@@ -1,7 +1,7 @@
 id: https://w3id.org/workgraph/schema/workgraph
 name: workgraph
 title: Workgraph
-version: 0.0.1
+version: 0.0.2
 description: >-
   LinkML schema for a workgraph knowledge base: your companies, roles, achievements, skills,
   projects, certifications, education and languages, written once as plain YAML records,
@@ -236,7 +236,7 @@ classes:
           Open string for the kind of role, e.g. "employment" (default). Checked against taxonomy.role_kinds if defined.
         ifabsent: string(employment)
       parent_role:
-        description: Groups a sub-position under a parent entry (e.g. a short internal move under a unified tenure).
+        description: Groups a sub-position under a parent entry at the same company (e.g. a short internal move under a unified tenure).
         range: Role
       progression_note:
         description: Printed as a second position line, e.g. "Promoted from Senior Consultant".
@@ -332,7 +332,7 @@ classes:
       label:
         description: Optional bold prefix, e.g. "Data Engineering", printed when the resume asks for labels.
       tags:
-        description: Free tags, e.g. ["fde", "erp", "ai"]. A bullet tagged with the resume's focus is preferred for that resume.
+        description: Free tags, e.g. ["fde", "erp", "ai"]. A bullet tagged with the resume's focus is preferred for that resume. workgraph check warns about a tag that matches no focus.
         multivalued: true
       hide:
         description: Keep this wording but don't use it on resumes.
@@ -448,7 +448,7 @@ classes:
       expires_date:
         range: PartialDate
       status:
-        description: Open string, default "active". The value "expired" leaves the credential off every resume.
+        description: Open string, default "active". A resume leaves out the statuses in its exclude_cert_statuses, e.g. [expired].
         ifabsent: string(active)
       display_text:
         description: Optional exact line printed for this credential.
@@ -521,7 +521,7 @@ classes:
       summary:
         description: Summary paragraph, printed as written.
       roles:
-        description: Roles to include, in order. If absent, all roles that aren't hidden.
+        description: Roles to include, in order. If absent, all roles that aren't hidden. An empty list means none, here and in the other lists of records.
         range: Role
         multivalued: true
       achievements:

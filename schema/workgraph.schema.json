@@ -292,7 +292,7 @@
           ]
         },
         "tags": {
-          "description": "Free tags, e.g. [\"fde\", \"erp\", \"ai\"]. A bullet tagged with the resume's focus is preferred for that resume.",
+          "description": "Free tags, e.g. [\"fde\", \"erp\", \"ai\"]. A bullet tagged with the resume's focus is preferred for that resume. workgraph check warns about a tag that matches no focus.",
           "items": {
             "type": "string"
           },
@@ -362,7 +362,7 @@
           ]
         },
         "status": {
-          "description": "Open string, default \"active\". The value \"expired\" leaves the credential off every resume.",
+          "description": "Open string, default \"active\". A resume leaves out the statuses in its exclude_cert_statuses, e.g. [expired].",
           "type": [
             "string",
             "null"
@@ -428,7 +428,7 @@
           ]
         },
         "status": {
-          "description": "Open string, default \"active\". The value \"expired\" leaves the credential off every resume.",
+          "description": "Open string, default \"active\". A resume leaves out the statuses in its exclude_cert_statuses, e.g. [expired].",
           "type": [
             "string",
             "null"
@@ -1086,7 +1086,7 @@
           "description": "Optional free-form map of layout or renderer settings for this resume, e.g. render_options.label_current_role_bullets or render_options.rendercv.design. The core schema does not define its keys; each exporter reads the ones it knows."
         },
         "roles": {
-          "description": "Roles to include, in order. If absent, all roles that aren't hidden.",
+          "description": "Roles to include, in order. If absent, all roles that aren't hidden. An empty list means none, here and in the other lists of records.",
           "items": {
             "type": "string"
           },
@@ -1281,7 +1281,7 @@
           "description": "Optional free-form map of layout or renderer settings for this resume, e.g. render_options.label_current_role_bullets or render_options.rendercv.design. The core schema does not define its keys; each exporter reads the ones it knows."
         },
         "roles": {
-          "description": "Roles to include, in order. If absent, all roles that aren't hidden.",
+          "description": "Roles to include, in order. If absent, all roles that aren't hidden. An empty list means none, here and in the other lists of records.",
           "items": {
             "type": "string"
           },
@@ -1385,7 +1385,7 @@
           ]
         },
         "parent_role": {
-          "description": "Groups a sub-position under a parent entry (e.g. a short internal move under a unified tenure).",
+          "description": "Groups a sub-position under a parent entry at the same company (e.g. a short internal move under a unified tenure).",
           "type": [
             "string",
             "null"
@@ -1507,7 +1507,7 @@
           ]
         },
         "parent_role": {
-          "description": "Groups a sub-position under a parent entry (e.g. a short internal move under a unified tenure).",
+          "description": "Groups a sub-position under a parent entry at the same company (e.g. a short internal move under a unified tenure).",
           "type": [
             "string",
             "null"
@@ -2072,6 +2072,6 @@
   ],
   "title": "workgraph",
   "type": "object",
-  "version": "0.0.1"
+  "version": "0.0.2"
 }
 

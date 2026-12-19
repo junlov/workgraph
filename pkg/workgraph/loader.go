@@ -143,6 +143,27 @@ func convertNode(n *yaml.Node) any {
 	return v
 }
 
+// duplicateKey reports the first mapping key written twice. yaml.Node decoding
+// accepts repeats and the last value would win silently.
+func duplicateKey(n *yaml.Node) error {
+	if n.Kind == yaml.MappingNode {
+		first := map[string]int{}
+		for i := 0; i+1 < len(n.Content); i += 2 {
+			k := n.Content[i]
+			if line, dup := first[k.Value]; dup {
+				return fmt.Errorf("line %d: duplicate key '%s' (first on line %d)", k.Line, k.Value, line)
+			}
+			first[k.Value] = k.Line
+		}
+	}
+	for _, c := range n.Content {
+		if err := duplicateKey(c); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 func readYAML(path string) (any, error) {
 	b, err := os.ReadFile(path)
 	if err != nil {
@@ -150,6 +171,9 @@ func readYAML(path string) (any, error) {
 	}
 	var doc yaml.Node
 	if err := yaml.Unmarshal(b, &doc); err != nil {
+		return nil, err
+	}
+	if err := duplicateKey(&doc); err != nil {
 		return nil, err
 	}
 	return convertNode(&doc), nil

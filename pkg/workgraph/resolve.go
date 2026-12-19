@@ -233,7 +233,7 @@ func (rs *resolver) skillHidden(sid string) bool {
 }
 
 func (rs *resolver) useSkill(sid string) {
-	if !containsStr(rs.man.Included["skills"], sid) {
+	if !rs.skillHidden(sid) && !containsStr(rs.man.Included["skills"], sid) {
 		rs.man.Included["skills"] = append(rs.man.Included["skills"], sid)
 	}
 }
@@ -242,12 +242,30 @@ func (rs *resolver) leaveOut(id, reason string) {
 	rs.man.LeftOut = append(rs.man.LeftOut, LeftOut{id, reason})
 }
 
+// listed returns the ids a resume lists under key. An absent key means "use the
+// default" (false); an empty list means "none" (true).
 func (rs *resolver) listed(key string) ([]string, bool) {
-	l := strList(rs.r[key])
-	if len(l) == 0 {
-		return nil, false
+	_, ok := rs.r[key].([]any)
+	return strList(rs.r[key]), ok
+}
+
+// keepListed narrows items to the listed ids, in list order, and records the rest as left out.
+func (rs *resolver) keepListed(key string, items []kv) []kv {
+	only, hasOnly := rs.listed(key)
+	if !hasOnly {
+		sort.SliceStable(items, func(i, j int) bool { return orderLess(items[i], items[j]) })
+		return items
 	}
-	return l, true
+	var kept []kv
+	for _, it := range items {
+		if containsStr(only, it.id) {
+			kept = append(kept, it)
+		} else {
+			rs.leaveOut(it.id, "not in resume "+key+" list")
+		}
+	}
+	sort.SliceStable(kept, func(i, j int) bool { return indexOf(only, kept[i].id) < indexOf(only, kept[j].id) })
+	return kept
 }
 
 func (rs *resolver) pickBullet(a map[string]any) map[string]any {
@@ -418,6 +436,11 @@ func (rs *resolver) roleShown(rid string, r map[string]any, only []string, hasOn
 		rs.leaveOut(rid, "hide: true")
 		return false
 	}
+	return rs.roleAllowed(rid, r)
+}
+
+// roleAllowed applies the filters that also cover a child role's bullets.
+func (rs *resolver) roleAllowed(rid string, r map[string]any) bool {
 	if ex := strList(rs.r["exclude_role_kinds"]); containsStr(ex, roleKind(r)) {
 		rs.leaveOut(rid, fmt.Sprintf("role kind '%s' is in exclude_role_kinds", roleKind(r)))
 		return false
@@ -450,7 +473,7 @@ func (rs *resolver) experience() []ExperienceEntry {
 	shown := map[string]map[string]any{}
 	for _, rid := range sortedKeys(roles) {
 		r := asMap(roles[rid])
-		if rs.roleShown(rid, r, only, hasOnly) {
+		if asStr(r["parent_role"]) == "" && rs.roleShown(rid, r, only, hasOnly) {
 			shown[rid] = r
 		}
 	}
@@ -458,14 +481,12 @@ func (rs *resolver) experience() []ExperienceEntry {
 	children := map[string][]string{}
 	for _, rid := range sortedKeys(roles) {
 		r := asMap(roles[rid])
-		if pr := asStr(r["parent_role"]); pr != "" {
+		if pr := asStr(r["parent_role"]); pr != "" && rs.roleAllowed(rid, r) {
 			children[pr] = append(children[pr], rid)
 		}
 	}
 	for _, rid := range sortedKeys2(shown) {
-		if asStr(shown[rid]["parent_role"]) == "" {
-			tops = append(tops, kv{rid, shown[rid]})
-		}
+		tops = append(tops, kv{rid, shown[rid]})
 	}
 	if hasOnly {
 		sort.SliceStable(tops, func(i, j int) bool { return indexOf(only, tops[i].id) < indexOf(only, tops[j].id) })
@@ -537,7 +558,37 @@ func (rs *resolver) experience() []ExperienceEntry {
 			rs.man.Included["companies"] = append(rs.man.Included["companies"], companyID)
 		}
 	}
+	for _, pr := range sortedKeys2(children) {
+		for _, c := range children[pr] {
+			if shown[pr] == nil {
+				rs.leaveOut(c, fmt.Sprintf("parent role '%s' is not shown", pr))
+			} else if !containsStr(rs.man.Included["roles"], c) {
+				rs.leaveOut(c, fmt.Sprintf("no bullets to print under parent role '%s'", pr))
+			}
+		}
+	}
 	return entries
+}
+
+// leaveOutUnowned records achievements never considered because their role or project is not shown.
+func (rs *resolver) leaveOutUnowned() {
+	done := map[string]bool{}
+	for _, id := range rs.man.Included["achievements"] {
+		done[id] = true
+	}
+	for _, l := range rs.man.LeftOut {
+		done[l.ID] = true
+	}
+	for _, it := range itemsOf(rs.kb.coll("achievements")) {
+		if done[it.id] {
+			continue
+		}
+		owner := "role"
+		if asStr(it.rec[owner]) == "" {
+			owner = "project"
+		}
+		rs.leaveOut(it.id, fmt.Sprintf("%s '%s' is not shown", owner, asStr(it.rec[owner])))
+	}
 }
 
 func indexOf(l []string, s string) int {
@@ -550,20 +601,7 @@ func indexOf(l []string, s string) int {
 }
 
 func (rs *resolver) projects() []ProjectEntry {
-	only, hasOnly := rs.listed("projects")
-	items := itemsOf(rs.kb.coll("projects"))
-	if hasOnly {
-		var f []kv
-		for _, it := range items {
-			if containsStr(only, it.id) {
-				f = append(f, it)
-			}
-		}
-		sort.SliceStable(f, func(i, j int) bool { return indexOf(only, f[i].id) < indexOf(only, f[j].id) })
-		items = f
-	} else {
-		sort.SliceStable(items, func(i, j int) bool { return orderLess(items[i], items[j]) })
-	}
+	items := rs.keepListed("projects", itemsOf(rs.kb.coll("projects")))
 	out := []ProjectEntry{}
 	for _, it := range items {
 		p := it.rec
@@ -588,7 +626,7 @@ func (rs *resolver) projects() []ProjectEntry {
 
 func (rs *resolver) skillsSection() []SkillLine {
 	out := []SkillLine{}
-	if lines := asList(rs.r["skills"]); len(lines) > 0 {
+	if lines, ok := rs.r["skills"].([]any); ok {
 		for _, l := range lines {
 			lm := asMap(l)
 			out = append(out, SkillLine{Label: asStr(lm["label"]), Details: asStr(lm["details"])})
@@ -667,20 +705,7 @@ func isDigits(s string) bool {
 }
 
 func (rs *resolver) certifications() []string {
-	only, hasOnly := rs.listed("certifications")
-	items := itemsOf(rs.kb.coll("certifications"))
-	if hasOnly {
-		var f []kv
-		for _, it := range items {
-			if containsStr(only, it.id) {
-				f = append(f, it)
-			}
-		}
-		sort.SliceStable(f, func(i, j int) bool { return indexOf(only, f[i].id) < indexOf(only, f[j].id) })
-		items = f
-	} else {
-		sort.SliceStable(items, func(i, j int) bool { return orderLess(items[i], items[j]) })
-	}
+	items := rs.keepListed("certifications", itemsOf(rs.kb.coll("certifications")))
 	excluded := strList(rs.r["exclude_cert_statuses"])
 	out := []string{}
 	for _, it := range items {
@@ -705,20 +730,7 @@ func (rs *resolver) certifications() []string {
 }
 
 func (rs *resolver) education() []EducationEntry {
-	only, hasOnly := rs.listed("education")
-	items := itemsOf(rs.kb.coll("education"))
-	if hasOnly {
-		var f []kv
-		for _, it := range items {
-			if containsStr(only, it.id) {
-				f = append(f, it)
-			}
-		}
-		sort.SliceStable(f, func(i, j int) bool { return indexOf(only, f[i].id) < indexOf(only, f[j].id) })
-		items = f
-	} else {
-		sort.SliceStable(items, func(i, j int) bool { return orderLess(items[i], items[j]) })
-	}
+	items := rs.keepListed("education", itemsOf(rs.kb.coll("education")))
 	out := []EducationEntry{}
 	for _, it := range items {
 		e := it.rec
@@ -806,6 +818,7 @@ func Resolve(kb KB, resumeID string, jdText string, scorer Scorer) (*ResolvedRes
 	out.Skills = rs.skillsSection()
 	out.Experience = rs.experience()
 	out.Projects = rs.projects()
+	rs.leaveOutUnowned()
 	out.Certifications = rs.certifications()
 	out.Education = rs.education()
 	out.Languages = rs.languages()
