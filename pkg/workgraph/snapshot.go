@@ -13,7 +13,7 @@ import (
 )
 
 // Version is the workgraph version, written into snapshots.
-const Version = "0.3.0"
+const Version = "0.3.1"
 
 // snapshotManifest is a manifest that also names what the snapshot was made from.
 type snapshotManifest struct {

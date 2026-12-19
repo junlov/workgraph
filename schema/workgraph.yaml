@@ -1,7 +1,7 @@
 id: https://w3id.org/workgraph/schema/workgraph
 name: workgraph
 title: Workgraph
-version: 0.3.0
+version: 0.3.1
 description: >-
   LinkML schema for a workgraph knowledge base: your companies, roles, achievements, skills,
   projects, certifications, education and languages, written once as plain YAML records,

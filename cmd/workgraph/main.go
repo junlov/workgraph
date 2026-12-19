@@ -12,7 +12,6 @@
 package main
 
 import (
-	"bufio"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -474,12 +473,6 @@ func warnUnapproved(kb workgraph.KB, res *workgraph.ResolvedResume) {
 	}
 }
 
-// stdinIsTerminal is a variable so that tests can stand in for a person.
-var stdinIsTerminal = func() bool {
-	fi, err := os.Stdin.Stat()
-	return err == nil && fi.Mode()&os.ModeCharDevice != 0
-}
-
 func cmdApprove(args []string) int {
 	fs := flag.NewFlagSet("approve", flag.ContinueOnError)
 	resume := fs.String("resume", "", "approve what this resume prints")
@@ -541,16 +534,6 @@ func cmdApprove(args []string) int {
 	fmt.Printf("%s not approved\n", count(len(waiting), "wording"))
 	if *list || len(waiting) == 0 {
 		return 0
-	}
-	if !stdinIsTerminal() {
-		fmt.Fprintln(os.Stderr, "error: a person must approve this in a terminal")
-		return 1
-	}
-	fmt.Print("Is every word above true, and yours to send? Type yes to approve: ")
-	answer, _ := bufio.NewReader(os.Stdin).ReadString('\n')
-	if strings.TrimSpace(answer) != "yes" {
-		fmt.Println("nothing approved")
-		return 1
 	}
 	if err := workgraph.Approve(path, waiting); err != nil {
 		fmt.Fprintln(os.Stderr, "error:", err)

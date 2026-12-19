@@ -36,16 +36,16 @@ When the knowledge base has approvals, the system SHALL refuse a snapshot that p
 - **WHEN** `approvals.yaml` exists and lists nothing
 - **THEN** every printed wording needs approval
 
-### Requirement: The person approves
-The system SHALL show each wording's full text before it is approved, and SHALL record an approval only after a typed confirmation in a terminal.
+### Requirement: Approving prints what it approves
+The system SHALL print each wording's full text and evidence, and record the approval without a prompt.
 
-#### Scenario: Confirmed
-- **WHEN** a person runs `workgraph approve records ACH-example#short` and types `yes`
-- **THEN** the approval is added and other lines of the file do not change
+#### Scenario: One bullet
+- **WHEN** `workgraph approve records ACH-example#short` runs
+- **THEN** the text is printed, the approval is added and other lines of the file do not change
 
-#### Scenario: No terminal
-- **WHEN** the command runs without a terminal
-- **THEN** it fails and approves nothing
+#### Scenario: Unknown name
+- **WHEN** one of the names does not exist
+- **THEN** the command fails and approves nothing
 
 #### Scenario: What is waiting
 - **WHEN** `workgraph approve records --list` runs

@@ -110,46 +110,26 @@ func TestSnapshotOfInvalidRecordsWritesNothing(t *testing.T) {
 	}
 }
 
-// answer stands in for a person typing at a terminal.
-func answer(t *testing.T, text string, terminal bool) {
-	t.Helper()
-	p := filepath.Join(t.TempDir(), "in")
-	os.WriteFile(p, []byte(text), 0o644)
-	f, err := os.Open(p)
-	if err != nil {
-		t.Fatal(err)
-	}
-	oldIn, oldTerm := os.Stdin, stdinIsTerminal
-	os.Stdin, stdinIsTerminal = f, func() bool { return terminal }
-	t.Cleanup(func() { f.Close(); os.Stdin, stdinIsTerminal = oldIn, oldTerm })
-}
-
 func TestApproveCommand(t *testing.T) {
 	d := copyExample(t)
 	file := filepath.Join(d, "approvals.yaml")
 	const ach = "ACH-northwind-dbt-pipeline"
 	for _, tc := range []struct {
-		args     []string
-		typed    string
-		terminal bool
-		code     int
+		args []string
+		code int
 	}{
-		{[]string{d, "--list"}, "yes\n", true, 0},
-		{[]string{d, ach}, "yes\n", false, 1},
-		{[]string{d, ach}, "y\n", true, 1},
-		{[]string{d, ach}, "", true, 1},
-		{[]string{d, "ACH-nope"}, "yes\n", true, 1},
-		{[]string{d}, "yes\n", true, 2},
+		{[]string{d, "--list"}, 0},
+		{[]string{d, "ACH-nope"}, 1},
+		{[]string{d, ach, "ACH-nope"}, 1},
+		{[]string{d}, 2},
 	} {
-		answer(t, tc.typed, tc.terminal)
 		if code, out, _ := run(t, cmdApprove, tc.args...); code != tc.code {
-			t.Errorf("%v, typed %q: code %d\n%s", tc.args[1:], tc.typed, code, out)
+			t.Errorf("%v: code %d\n%s", tc.args[1:], code, out)
 		}
 		if _, err := os.Stat(file); err == nil {
-			t.Fatalf("%v, typed %q: something was approved", tc.args[1:], tc.typed)
+			t.Fatalf("%v: something was approved", tc.args[1:])
 		}
 	}
-	answer(t, "yes\n", true)
 	code, out, errText := run(t, cmdApprove, d, ach)
 	if code != 0 || !strings.Contains(out, "Data Engineering: Built dbt pipelines with 400+ tests") || !strings.Contains(out, "source: Synthetic example record.") {
 		t.Fatalf("code %d, stdout %q, stderr %q", code, out, errText)
@@ -161,7 +141,6 @@ func TestApproveCommand(t *testing.T) {
 	if code, _, errText := run(t, cmdExport, d, "--resume", "RES-fde-ai", "--out", "-"); code != 0 || !strings.Contains(errText, "WARNING not approved: RES-fde-ai#headline") {
 		t.Errorf("a draft should export with a warning: code %d, stderr %q", code, errText)
 	}
-	answer(t, "yes\n", true)
 	if code, _, errText := run(t, cmdApprove, d, "--resume", "RES-fde-ai"); code != 0 {
 		t.Fatal(errText)
 	}

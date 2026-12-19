@@ -1,0 +1,2 @@
+- [x] 1.1 Remove the prompt and the terminal check
+- [x] 1.2 Update the tests and the README
