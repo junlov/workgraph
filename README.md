@@ -214,15 +214,15 @@ Use this when an agent helps write your records. It is off until you approve som
 
 ```bash
 ./workgraph approve records --list                 # what is not approved
-./workgraph approve records --resume RES-fde-ai    # read and approve what one resume prints
+./workgraph approve records --resume RES-fde-ai    # approve what one resume prints
 ./workgraph approve records ACH-northwind-mcp-server
 ```
 
-`approve` shows each text with the achievements behind it, and waits for you to type `yes`. It writes the name and hash of each text to `records/approvals.yaml`. From then on, `snapshot` refuses text that is not approved, and `resolve` and `export` warn. If a text changes, it needs approval again.
+`approve` prints each text with the achievements behind it, and writes the name and hash of each text to `records/approvals.yaml`. From then on, `snapshot` refuses text that is not approved, and `resolve` and `export` warn. If a text changes, it needs approval again.
 
 Approval covers bullets, headlines, summaries, role summaries, alternative titles and skills lines. It does not cover facts such as dates, employers, official titles, project names and certifications.
 
-Approval prevents mistakes. It does not stop an agent that can edit `approvals.yaml`. Let agents work on a branch, and merge their changes yourself.
+An agent can run `approve` for you. Let it work on a branch. When you merge the pull request, you approve the text.
 
 ## Extending workgraph
 

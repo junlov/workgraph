@@ -215,8 +215,8 @@ func optionChecks(kb KB, errs *[]string) {
 	}
 }
 
-// Approve records the exact text of the wordings as approved. Callers must have
-// shown the text to the person first. Existing lines are not changed.
+// Approve records the exact text of the wordings as approved. Existing lines are
+// not changed.
 func Approve(path string, ws []Wording) error {
 	if r := Validate(path, nil); !r.OK() {
 		return fmt.Errorf("the knowledge base must pass workgraph check first (errors: %d)", r.ErrorCount())
