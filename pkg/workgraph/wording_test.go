@@ -248,11 +248,7 @@ func TestApprovalsInBothLayouts(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, p := range []string{d, single} {
-		before, _ := recordsHash(mustKB(t, p))
 		approveAll(t, p)
-		if after, _ := recordsHash(mustKB(t, p)); after != before {
-			t.Error("approving text changed the records hash")
-		}
 		// Renames keep approvals and evidence, and a second approval still works.
 		mustRename(t, p, dbtAch, "ACH-dbt")
 		mustRename(t, p, "RES-fde-ai", "RES-fde")
@@ -296,7 +292,7 @@ func TestSnapshotKeepsItsSelection(t *testing.T) {
 		t.Fatal(err)
 	}
 	files := readAll(t, dir)
-	if files["selection.yaml"] != text || !strings.Contains(files["manifest.json"], textHash(text)) || !strings.Contains(files["manifest.json"], `"wording": "RES-fde-ai#data"`) {
+	if files["selection.yaml"] != text || !strings.Contains(files["manifest.json"], `"wording": "RES-fde-ai#data"`) {
 		t.Errorf("manifest: %s", files["manifest.json"])
 	}
 }

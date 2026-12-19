@@ -1,6 +1,8 @@
 package workgraph
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -15,9 +17,14 @@ const approvalsFile = "approvals.yaml"
 // ACH-example#short; a bullet without an id has its achievement's id as its name.
 type Wording struct {
 	Name     string   `json:"wording"`
-	SHA256   string   `json:"sha256"` // hash of Text
+	SHA256   string   `json:"-"` // hash of Text, for approvals only
 	Text     string   `json:"-"`
 	Evidence []string `json:"-"` // what supports it, for the person who approves it
+}
+
+func textHash(s string) string {
+	h := sha256.Sum256([]byte(s))
+	return hex.EncodeToString(h[:])
 }
 
 func newWording(name, text string, evidence ...string) Wording {

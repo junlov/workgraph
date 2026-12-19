@@ -25,7 +25,7 @@ The system SHALL refuse to write to a folder that already holds a snapshot.
 - **THEN** the command fails and no file changes
 
 ### Requirement: A snapshot names its inputs
-The manifest SHALL hold the workgraph version and the hashes of the assembled records, the job description and each output file.
+The manifest SHALL hold the workgraph version, the ids of the records used and left out, and the names of the printed wordings. No snapshot file SHALL hold hashes.
 
 #### Scenario: Same inputs
 - **WHEN** two snapshots are made from the same records, in either storage layout
@@ -39,8 +39,8 @@ The system SHALL export from a `resolved.json` in any format, without the record
 - **THEN** the result is byte-identical to the snapshot's `cv.yaml`
 
 ### Requirement: A snapshot keeps its selection
-The system SHALL copy the selection file to `selection.yaml` in the snapshot and record its hash in the manifest.
+The system SHALL copy the selection file to `selection.yaml` in the snapshot.
 
 #### Scenario: Snapshot with a selection
 - **WHEN** a snapshot is made with `--select`
-- **THEN** the folder holds `selection.yaml` and the manifest holds its hash
+- **THEN** the folder holds `selection.yaml`

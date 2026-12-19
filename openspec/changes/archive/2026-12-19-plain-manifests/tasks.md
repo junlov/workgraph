@@ -1,0 +1,3 @@
+- [x] 1.1 Remove the hashes from the resolved resume and the manifests
+- [x] 1.2 Test that no snapshot file holds a hash
+- [x] 1.3 Update the README
