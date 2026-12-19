@@ -1,0 +1,6 @@
+id: CERT-example-old-cert
+name: Example Legacy Certification
+issuer: Example Institute
+issued_date: 2018-01
+status: expired
+sort_order: 2

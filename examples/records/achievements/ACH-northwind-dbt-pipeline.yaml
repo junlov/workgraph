@@ -1,0 +1,15 @@
+id: ACH-northwind-dbt-pipeline
+title: Built dbt pipelines with 400+ tests that load finance data nightly.
+role: ROLE-northwind-fde
+skills:
+- SKILL-dbt
+- SKILL-sql
+disciplines:
+- data_engineering
+bullets:
+- text: Built dbt pipelines with 400+ tests that load finance data nightly.
+  label: Data Engineering
+source:
+- Synthetic example record.
+weight: 4
+sort_order: 2

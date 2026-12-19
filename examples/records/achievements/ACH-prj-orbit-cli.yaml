@@ -1,0 +1,10 @@
+id: ACH-prj-orbit-cli
+title: Open-source Python CLI for scheduling data sync jobs.
+project: PRJ-orbit-cli
+skills:
+- SKILL-python
+disciplines:
+- software_development
+bullets:
+- text: Open-source Python CLI for scheduling data sync jobs.
+sort_order: 1

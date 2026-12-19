@@ -1,0 +1,23 @@
+id: RES-fde-ai
+name: Forward Deployed Engineer (AI)
+focus: fde_ai_vendor
+headline: Forward Deployed Engineer | Data Integration & Governed AI
+summary: Forward Deployed Engineer who integrates enterprise finance systems with modern data platforms and builds governed AI tooling. Combines data engineering, solution architecture, and customer-facing delivery.
+skills_group_order:
+- Enterprise Systems
+- Data Engineering
+- Engineering
+projects_section_title: Selected Projects
+priority_disciplines:
+- governed_ai
+- solution_architecture
+- data_engineering
+highlight_skills:
+- SKILL-mcp
+- SKILL-dbt
+max_bullets_per_role: 3
+page_budget: 2
+exclude_cert_statuses:
+- expired
+render_options:
+  label_current_role_bullets: true

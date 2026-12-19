@@ -1,0 +1,7 @@
+id: SKILL-python
+name: Python
+category: language
+aliases:
+- Python
+skills_group: Engineering
+sort_order: 2

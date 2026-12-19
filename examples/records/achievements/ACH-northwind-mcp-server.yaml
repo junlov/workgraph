@@ -1,0 +1,16 @@
+id: ACH-northwind-mcp-server
+title: Built an MCP server that lets support agents query account data with human approval.
+role: ROLE-northwind-fde
+skills:
+- SKILL-mcp
+- SKILL-python
+disciplines:
+- governed_ai
+- software_development
+bullets:
+- text: Built an MCP server in Python that lets support agents query account data with human approval.
+  label: Governed AI Delivery
+source:
+- Synthetic example record.
+weight: 4
+sort_order: 3

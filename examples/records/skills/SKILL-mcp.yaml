@@ -1,0 +1,8 @@
+id: SKILL-mcp
+name: MCP servers
+category: ai_llm
+aliases:
+- MCP
+- MCP servers
+skills_group: Engineering
+sort_order: 1

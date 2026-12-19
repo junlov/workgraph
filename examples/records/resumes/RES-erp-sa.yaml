@@ -1,0 +1,20 @@
+id: RES-erp-sa
+name: Enterprise ERP Solutions Architect
+focus: enterprise_erp_sa
+headline: Enterprise Solutions Architect | ERP Integration & Data Migration
+summary: Solutions architect focused on ERP integration and data migration for enterprise customers.
+skills_group_order:
+- Enterprise Systems
+- Data Engineering
+- Engineering
+projects_section_title: Selected Projects
+priority_disciplines:
+- solution_architecture
+- systems_engineering
+- data_engineering
+highlight_skills:
+- SKILL-erp-suite
+max_bullets_per_role: 3
+page_budget: 2
+exclude_cert_statuses:
+- expired

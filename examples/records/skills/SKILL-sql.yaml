@@ -1,0 +1,7 @@
+id: SKILL-sql
+name: SQL
+category: data_pipeline
+aliases:
+- SQL
+skills_group: Data Engineering
+sort_order: 2

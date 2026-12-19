@@ -1,0 +1,649 @@
+id: https://w3id.org/workgraph/schema/workgraph
+name: workgraph
+title: Workgraph
+version: 0.0.1
+description: >-
+  LinkML schema for a workgraph knowledge base: your companies, roles, achievements, skills,
+  projects, certifications, education and languages, written once as plain YAML records,
+  plus Resume records that pick and order those records into a tailored resume.
+  Records can be stored one YAML file per record (a records/ directory) or in one
+  knowledge-base YAML file.
+
+  Standard mappings: the shared workgraph classes point to standard ontologies that are
+  pinned through ohi (see ohi.yaml) but never imported: Schema.org (schema:), W3C ORG (org:),
+  W3C SKOS (skos:) and W3C PROV-O (prov:). Mappings are cited by CURIE in class_uri, slot_uri,
+  exact_mappings and close_mappings. Achievement, Bullet and Resume stay in the wg:
+  namespace because no standard covers them.
+
+  Validation: linkml-validate checks the shape of the data; workgraph check assembles the records
+  and checks for structural errors (file names, ID prefixes, duplicate IDs, broken references,
+  missing required fields, invalid dates).
+license: MIT
+prefixes:
+  linkml: https://w3id.org/linkml/
+  wg: https://w3id.org/workgraph/schema/
+  schema: https://schema.org/
+  prov: http://www.w3.org/ns/prov#
+  org: http://www.w3.org/ns/org#
+  skos: http://www.w3.org/2004/02/skos/core#
+  foaf: http://xmlns.com/foaf/0.1/
+default_prefix: wg
+default_range: string
+imports:
+  - linkml:types
+
+# ---------------------------------------------------------------------------
+# Types
+# ---------------------------------------------------------------------------
+types:
+  PartialDate:
+    typeof: string
+    base: str
+    description: Year (YYYY) or year-month (YYYY-MM), matching how resume dates are known.
+    pattern: "^\\d{4}(-(0[1-9]|1[0-2]))?$"
+  RoleEndDate:
+    typeof: string
+    base: str
+    description: A PartialDate, or "present" for a current role.
+    pattern: "^(\\d{4}(-(0[1-9]|1[0-2]))?|present)$"
+  RecordId:
+    typeof: string
+    base: str
+    description: >-
+      Stable prefixed id: an uppercase class prefix, a hyphen, and a lowercase slug, e.g.
+      PER-alex-rivera, COMP-northwind, ROLE-northwind-fde, ACH-northwind-dbt-pipeline,
+      SKILL-dbt, PRJ-orbit, CERT-cloud-architect, EDU-state-university, LANG-en, RES-fde-ai.
+      Any uppercase prefix is allowed, so new record types (e.g. PUB-, TALK-, AWARD-) need no
+      schema change. The prefix must match the record's collection (checked by workgraph check).
+      In the per-record layout the file name stem must equal the id.
+    pattern: "^[A-Z][A-Z0-9]*-[a-z0-9]+(-[a-z0-9]+)*$"
+
+# ---------------------------------------------------------------------------
+# Open category fields (no built-in enums)
+# ---------------------------------------------------------------------------
+# Domain lists such as disciplines, skill categories, resume focuses, role kinds,
+# certification statuses, language proficiencies and company types are plain strings.
+# The schema does not fix their values. A person can optionally list their own
+# allowed values in a taxonomy (records/taxonomy.yaml, or a top-level taxonomy:
+# block in a single-file knowledge base); workgraph check enforces a list only when
+# it is defined there. See the Taxonomy class below.
+
+# ---------------------------------------------------------------------------
+# Classes
+# ---------------------------------------------------------------------------
+classes:
+
+  WorkgraphKnowledgeBase:
+    description: >-
+      Top-level container assembled by workgraph check / workgraph export from a records/ directory
+      (one YAML file per record) or loaded from a single YAML file. Each collection is keyed
+      by record id, so every cross-reference is an id that workgraph check looks up.
+    tree_root: true
+    attributes:
+      person:
+        range: Person
+        required: true
+        inlined: true
+      companies:
+        range: Company
+        multivalued: true
+        inlined: true
+        inlined_as_list: false
+      roles:
+        range: Role
+        multivalued: true
+        inlined: true
+        inlined_as_list: false
+      achievements:
+        range: Achievement
+        multivalued: true
+        inlined: true
+        inlined_as_list: false
+      skills:
+        range: Skill
+        multivalued: true
+        inlined: true
+        inlined_as_list: false
+      projects:
+        range: Project
+        multivalued: true
+        inlined: true
+        inlined_as_list: false
+      certifications:
+        range: Certification
+        multivalued: true
+        inlined: true
+        inlined_as_list: false
+      education:
+        range: Education
+        multivalued: true
+        inlined: true
+        inlined_as_list: false
+      languages:
+        range: Language
+        multivalued: true
+        inlined: true
+        inlined_as_list: false
+      taxonomy:
+        description: >-
+          Optional lists of allowed values for the open category fields.
+          In the per-record layout this comes from records/taxonomy.yaml.
+        range: Taxonomy
+        inlined: true
+      resumes:
+        range: Resume
+        multivalued: true
+        inlined: true
+        inlined_as_list: false
+
+  Person:
+    description: Header identity (id prefix PER-).
+    class_uri: schema:Person
+    exact_mappings:
+      - schema:Person
+      - foaf:Person
+    attributes:
+      id:
+        range: RecordId
+        identifier: true
+        required: true
+      name:
+        required: true
+        slot_uri: schema:name
+      email:
+        required: true
+        slot_uri: schema:email
+      location:
+        description: Resume header location, e.g. "United States (Remote)".
+        required: true
+      website:
+        range: uri
+        slot_uri: schema:url
+      linkedin:
+        range: uri
+      github:
+        range: uri
+      work_authorization:
+        description: Private note (e.g. citizenship / sponsorship). Only shown when a resume sets render_options.show_work_authorization.
+
+  Company:
+    description: An employer, client, or independent practice (id prefix COMP-).
+    class_uri: schema:Organization
+    exact_mappings:
+      - schema:Organization
+      - org:Organization
+    attributes:
+      id:
+        range: RecordId
+        identifier: true
+      name:
+        required: true
+        slot_uri: schema:name
+      industry: {}
+      company_type:
+        description: >-
+          Open string, e.g. "enterprise", "consultancy". Checked against taxonomy.company_types if defined.
+      notes: {}
+
+  Role:
+    description: One position (or a promotion-group header) at one company (id prefix ROLE-).
+    class_uri: schema:EmployeeRole
+    exact_mappings:
+      - schema:EmployeeRole
+    close_mappings:
+      - org:Membership
+    attributes:
+      id:
+        range: RecordId
+        identifier: true
+      title:
+        required: true
+        slot_uri: schema:roleName
+      alt_titles:
+        description: >-
+          Other ways to phrase the same title, each a plain string or {title, focus}.
+          A resume uses the alt title whose focus matches the resume's focus.
+        range: AltTitle
+        multivalued: true
+        inlined: true
+      company:
+        range: Company
+        required: true
+        slot_uri: org:organization
+        close_mappings:
+          - schema:worksFor
+      company_name:
+        description: Optional company line as printed, when it differs from Company.name.
+      team:
+        description: Optional team, department, or practice area within the company.
+        close_mappings:
+          - org:OrganizationalUnit
+      start_date:
+        range: PartialDate
+        required: true
+        slot_uri: schema:startDate
+      end_date:
+        range: RoleEndDate
+        required: true
+        slot_uri: schema:endDate
+      date_label:
+        description: Optional free-text date printed instead of start/end, e.g. "2023 - 2024".
+      location: {}
+      summary:
+        description: Optional one-line scope opener printed under the role header.
+      kind:
+        description: >-
+          Open string for the kind of role, e.g. "employment" (default). Checked against taxonomy.role_kinds if defined.
+        ifabsent: string(employment)
+      parent_role:
+        description: Groups a sub-position under a parent entry (e.g. a short internal move under a unified tenure).
+        range: Role
+      progression_note:
+        description: Printed as a second position line, e.g. "Promoted from Senior Consultant".
+      show_on:
+        description: If set, only resumes with one of these focuses include the role.
+        range: string
+        multivalued: true
+      hide:
+        description: Keep the role in your history but don't print it as its own entry. Its achievements still appear under a visible parent role.
+        range: boolean
+        ifabsent: boolean(false)
+      sort_order:
+        description: Order within Experience (ascending). Ties break by start_date descending, then id.
+        range: integer
+
+  AltTitle:
+    description: Another phrasing of a role title, optionally tied to a resume focus.
+    attributes:
+      title:
+        required: true
+      focus:
+        range: string
+
+  Achievement:
+    description: >-
+      One piece of work you did (id prefix ACH-), belonging to one role or one project,
+      with the resume bullets written for it. Can also hold STAR notes
+      (situation, task, action, result).
+    attributes:
+      id:
+        range: RecordId
+        identifier: true
+      title:
+        description: Short plain-English description of what happened.
+        required: true
+      role:
+        range: Role
+      project:
+        range: Project
+      situation: {}
+      task: {}
+      action: {}
+      result: {}
+      metrics:
+        range: Metric
+        multivalued: true
+        inlined: true
+      skills:
+        range: Skill
+        multivalued: true
+      disciplines:
+        description: >-
+          Open strings naming the kinds of work involved. Checked against taxonomy.disciplines if defined.
+        range: string
+        multivalued: true
+      good_for:
+        description: Resume focuses this achievement suits. Empty means any.
+        range: string
+        multivalued: true
+      bullets:
+        range: Bullet
+        multivalued: true
+        inlined: true
+        required: true
+      source:
+        description: Where this came from, as a URL or a short note.
+        multivalued: true
+        slot_uri: prov:hadPrimarySource
+      weight:
+        description: 5 = flagship, 1 = filler. Used when ranking against a job description.
+        range: integer
+        minimum_value: 1
+        maximum_value: 5
+        ifabsent: int(3)
+      sort_order:
+        description: Order of this bullet within its role or project (ascending).
+        range: integer
+
+  Metric:
+    attributes:
+      label:
+        required: true
+      value:
+        required: true
+      unit: {}
+      context: {}
+
+  Bullet:
+    description: One way of wording an achievement on a resume.
+    attributes:
+      text:
+        required: true
+      label:
+        description: Optional bold prefix, e.g. "Data Engineering", printed when the resume asks for labels.
+      tags:
+        description: Free tags, e.g. ["fde", "erp", "ai"]. A bullet tagged with the resume's focus is preferred for that resume.
+        multivalued: true
+      hide:
+        description: Keep this wording but don't use it on resumes.
+        range: boolean
+        ifabsent: boolean(false)
+
+  Skill:
+    description: A technology, platform, tool, or skill (id prefix SKILL-). Modeled as a SKOS concept.
+    class_uri: skos:Concept
+    exact_mappings:
+      - skos:Concept
+    attributes:
+      id:
+        range: RecordId
+        identifier: true
+      name:
+        required: true
+        slot_uri: skos:prefLabel
+      category:
+        description: >-
+          Open string naming the skill category. Checked against taxonomy.skill_categories if defined.
+        required: true
+      aliases:
+        description: Other names matched (case-insensitive, whole word) against job descriptions.
+        multivalued: true
+        slot_uri: skos:altLabel
+      hide:
+        description: Keep the skill in your history but leave it off resumes by default (e.g. HubSpot).
+        range: boolean
+        ifabsent: boolean(false)
+      skills_group:
+        description: Resume Skills line this skill appears under, e.g. "Enterprise Systems & Data".
+      skills_label:
+        description: Optional text used in a generated Skills line instead of name.
+      sort_order:
+        description: Order within its Skills line (ascending).
+        range: integer
+      external_codes:
+        description: Optional ESCO / O*NET identifiers for the same concept.
+        range: ExternalCode
+        multivalued: true
+        inlined: true
+
+  ExternalCode:
+    attributes:
+      vocabulary:
+        description: >-
+          Open string naming the vocabulary, e.g. "esco", "onet". Checked against taxonomy.external_vocabularies if defined.
+        required: true
+      code:
+        required: true
+      match:
+        description: exact (skos:exactMatch) or close (skos:closeMatch).
+        range: string
+        ifabsent: string(exact)
+
+  Project:
+    description: A side, independent, or open-source project (id prefix PRJ-).
+    class_uri: schema:Project
+    exact_mappings:
+      - schema:Project
+    close_mappings:
+      - schema:SoftwareSourceCode
+    attributes:
+      id:
+        range: RecordId
+        identifier: true
+      name:
+        required: true
+        slot_uri: schema:name
+      url:
+        range: uri
+        slot_uri: schema:url
+      start_date:
+        range: PartialDate
+        slot_uri: schema:startDate
+      end_date:
+        range: RoleEndDate
+        slot_uri: schema:endDate
+      skills:
+        range: Skill
+        multivalued: true
+      disciplines:
+        description: >-
+          Open strings naming the kinds of work involved. Checked against taxonomy.disciplines if defined.
+        range: string
+        multivalued: true
+      good_for:
+        range: string
+        multivalued: true
+      hide:
+        range: boolean
+        ifabsent: boolean(false)
+      sort_order:
+        range: integer
+
+  Certification:
+    description: A credential (id prefix CERT-).
+    class_uri: schema:EducationalOccupationalCredential
+    exact_mappings:
+      - schema:EducationalOccupationalCredential
+    attributes:
+      id:
+        range: RecordId
+        identifier: true
+      name:
+        required: true
+        slot_uri: schema:name
+      issuer:
+        required: true
+      issued_date:
+        range: PartialDate
+      expires_date:
+        range: PartialDate
+      status:
+        description: Open string, default "active". The value "expired" leaves the credential off every resume.
+        ifabsent: string(active)
+      display_text:
+        description: Optional exact line printed for this credential.
+      good_for:
+        range: string
+        multivalued: true
+      sort_order:
+        range: integer
+
+  Education:
+    description: A degree or program (id prefix EDU-). The person-to-school relation maps to schema:alumniOf.
+    class_uri: schema:EducationalOccupationalProgram
+    close_mappings:
+      - schema:EducationalOrganization
+      - schema:alumniOf
+    attributes:
+      id:
+        range: RecordId
+        identifier: true
+      institution:
+        required: true
+      degree:
+        required: true
+      area: {}
+      end_date:
+        range: PartialDate
+      sort_order:
+        range: integer
+
+  Language:
+    description: A spoken language (id prefix LANG-).
+    class_uri: schema:Language
+    exact_mappings:
+      - schema:Language
+    attributes:
+      id:
+        range: RecordId
+        identifier: true
+      name:
+        required: true
+        slot_uri: schema:name
+      proficiency:
+        description: >-
+          Open string, e.g. "native", "full_professional". Printed with the display label from taxonomy.language_proficiencies if set, otherwise title-cased.
+        required: true
+      sort_order:
+        range: integer
+
+  SkillLine:
+    description: One line of the Skills section.
+    attributes:
+      label:
+        required: true
+      details:
+        required: true
+
+  Resume:
+    description: A tailored resume (id prefix RES-) that picks and orders records from the knowledge base.
+    attributes:
+      id:
+        range: RecordId
+        identifier: true
+      name:
+        description: Optional human-readable name, e.g. "Forward Deployed Engineer".
+      focus:
+        range: string
+        required: true
+      headline:
+        required: true
+      summary:
+        description: Summary paragraph, printed as written.
+      roles:
+        description: Roles to include, in order. If absent, all roles that aren't hidden.
+        range: Role
+        multivalued: true
+      achievements:
+        description: If set, only these achievements are used.
+        range: Achievement
+        multivalued: true
+      projects:
+        description: Projects to include, in order. If absent, all projects that aren't hidden.
+        range: Project
+        multivalued: true
+      skills:
+        description: Skills lines, printed as written. If absent, Skills are generated from Skill records.
+        range: SkillLine
+        multivalued: true
+        inlined: true
+      certifications:
+        description: Certifications to include, in order. If absent, all whose status isn't in exclude_cert_statuses.
+        range: Certification
+        multivalued: true
+      education:
+        description: Education entries to include, in order. If absent, all.
+        range: Education
+        multivalued: true
+      skills_group_order:
+        description: Order of skills_group labels when Skills are generated from Skill records.
+        multivalued: true
+      projects_section_title:
+        ifabsent: string(Selected Projects)
+      include_summary:
+        range: boolean
+        ifabsent: boolean(true)
+      priority_disciplines:
+        description: >-
+          Open strings naming the kinds of work involved. Checked against taxonomy.disciplines if defined.
+        range: string
+        multivalued: true
+      highlight_skills:
+        description: Skills that count extra when ranking achievements against a job description.
+        range: Skill
+        multivalued: true
+      hide_skills:
+        description: Skills this resume leaves out.
+        range: Skill
+        multivalued: true
+      exclude_role_kinds:
+        description: >-
+          Roles whose kind is in this list are left off this resume, e.g. [earlier_sales].
+          If absent, no role is left off because of its kind.
+        range: string
+        multivalued: true
+      exclude_cert_statuses:
+        description: >-
+          Certifications whose status is in this list are left off this resume, e.g. [expired].
+          If absent, no certification is left off because of its status.
+        range: string
+        multivalued: true
+      max_bullets_per_role:
+        range: integer
+        minimum_value: 1
+      page_budget:
+        range: integer
+        minimum_value: 1
+        maximum_value: 3
+        ifabsent: int(2)
+      render_options:
+        description: >-
+          Optional free-form map of layout or renderer settings for this resume, e.g.
+          render_options.label_current_role_bullets or render_options.rendercv.design.
+          The core schema does not define its keys; each exporter reads the ones it knows.
+        range: RenderOptions
+        inlined: true
+
+  RenderOptions:
+    description: A free-form map of renderer settings. Any keys are allowed.
+    extra_slots:
+      allowed: true
+
+  Taxonomy:
+    description: >-
+      Optional per-person lists of allowed values for the open category fields.
+      Each list is optional: a list that is absent accepts any non-empty string.
+      A list that is present must contain every value records use in that field.
+      Each entry is either a plain string, or {value, label} where label is the
+      display text used in compiled output (language proficiencies are printed this way).
+    attributes:
+      disciplines:
+        range: TaxonomyValue
+        multivalued: true
+        inlined: true
+      skill_categories:
+        range: TaxonomyValue
+        multivalued: true
+        inlined: true
+      focuses:
+        range: TaxonomyValue
+        multivalued: true
+        inlined: true
+      role_kinds:
+        range: TaxonomyValue
+        multivalued: true
+        inlined: true
+      certification_statuses:
+        range: TaxonomyValue
+        multivalued: true
+        inlined: true
+      language_proficiencies:
+        range: TaxonomyValue
+        multivalued: true
+        inlined: true
+      company_types:
+        range: TaxonomyValue
+        multivalued: true
+        inlined: true
+      external_vocabularies:
+        range: TaxonomyValue
+        multivalued: true
+        inlined: true
+
+  TaxonomyValue:
+    description: One allowed value in a taxonomy list, optionally with a display label.
+    attributes:
+      value:
+        required: true
+      label:
+        description: Optional display text for compiled output.

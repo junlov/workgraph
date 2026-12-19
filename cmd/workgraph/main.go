@@ -1,0 +1,386 @@
+// Command workgraph checks a workgraph knowledge base and exports resumes.
+//
+//	workgraph check <records_dir|kb.yaml> [--schema file] [--assembled-out kb.yaml]
+//	workgraph resolve <records_dir|kb.yaml> --resume RES-id [--jd jd.txt] [--out resolved.json]
+//	workgraph export <records_dir|kb.yaml> --resume RES-id --format rendercv|markdown|json-resume [--out file] [--jd jd.txt] [--manifest manifest.json]
+//	workgraph ats <resume.pdf> [--jd jd.txt] [--kb records_dir|kb.yaml] [--keywords file.yaml] [--json]
+//	workgraph exporters
+package main
+
+import (
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"flag"
+	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
+
+	"github.com/junlov/workgraph/pkg/workgraph"
+)
+
+const version = "0.0.1"
+
+func usage() {
+	fmt.Fprintf(os.Stderr, `workgraph %s - workgraph knowledge base checker and resume exporter
+
+Usage:
+  workgraph check <records_dir|kb.yaml> [--schema schema.json] [--assembled-out kb.yaml]
+  workgraph resolve <records_dir|kb.yaml> --resume RES-id [--jd jd.txt] [--out resolved.json]
+  workgraph export <records_dir|kb.yaml> --resume RES-id [--format %s] [--out file] [--jd jd.txt] [--manifest manifest.json]
+  workgraph ats <resume.pdf> [--jd jd.txt] [--kb records_dir|kb.yaml] [--keywords file.yaml] [--sections A,B] [--json]
+  workgraph exporters
+`, version, strings.Join(workgraph.ListExporters(), "|"))
+}
+
+func main() {
+	if len(os.Args) < 2 {
+		usage()
+		os.Exit(2)
+	}
+	var code int
+	switch os.Args[1] {
+	case "check":
+		code = cmdCheck(os.Args[2:])
+	case "resolve":
+		code = cmdResolve(os.Args[2:])
+	case "export":
+		code = cmdExport(os.Args[2:])
+	case "ats":
+		code = cmdATS(os.Args[2:])
+	case "exporters":
+		for _, n := range workgraph.ListExporters() {
+			e, _ := workgraph.GetExporter(n)
+			fmt.Printf("%s (%s)\n", n, e.Extension())
+		}
+	case "version", "--version", "-v":
+		fmt.Println("workgraph", version)
+	case "help", "--help", "-h":
+		usage()
+	default:
+		fmt.Fprintf(os.Stderr, "unknown command %q\n", os.Args[1])
+		usage()
+		code = 2
+	}
+	os.Exit(code)
+}
+
+// reorder moves the positional argument to the end so flags may follow it.
+func reorder(args []string) []string {
+	var flags, pos []string
+	for i := 0; i < len(args); i++ {
+		a := args[i]
+		if strings.HasPrefix(a, "-") && a != "-" {
+			flags = append(flags, a)
+			if !strings.Contains(a, "=") && i+1 < len(args) && takesValue(a) {
+				flags = append(flags, args[i+1])
+				i++
+			}
+			continue
+		}
+		pos = append(pos, a)
+	}
+	return append(flags, pos...)
+}
+
+var boolFlags = map[string]bool{"--json": true, "-json": true, "--no-validate": true}
+
+func takesValue(flagName string) bool { return !boolFlags[flagName] }
+
+func loadValid(path, schema string, quiet bool) (workgraph.KB, bool) {
+	res := workgraph.Validate(path, &workgraph.ValidateOptions{SchemaPath: schema})
+	if !quiet || !res.OK() {
+		for _, e := range res.Errors {
+			fmt.Fprintln(os.Stderr, "ERROR", e)
+		}
+		if !res.SchemaOK {
+			fmt.Fprintln(os.Stderr, "JSON Schema validation failed:\n"+res.SchemaOutput)
+		}
+	}
+	return res.KB, res.OK()
+}
+
+func cmdCheck(args []string) int {
+	fs := flag.NewFlagSet("check", flag.ContinueOnError)
+	schema := fs.String("schema", "", "JSON Schema file (default: embedded schema)")
+	assembled := fs.String("assembled-out", "", "write the assembled knowledge base as one YAML file")
+	if err := fs.Parse(reorder(args)); err != nil {
+		return 2
+	}
+	if fs.NArg() != 1 {
+		fmt.Fprintln(os.Stderr, "usage: workgraph check <records_dir|kb.yaml>")
+		return 2
+	}
+	path := fs.Arg(0)
+	res := workgraph.Validate(path, &workgraph.ValidateOptions{SchemaPath: *schema})
+	kb := res.KB
+	if *assembled != "" {
+		if err := workgraph.WriteAssembled(kb, *assembled); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			return 1
+		}
+	}
+	fmt.Println("Knowledge base:", path)
+	var counts []string
+	for _, c := range workgraph.DefaultCollections {
+		if c.Singleton {
+			n := 0
+			if kb[c.Key] != nil {
+				n = 1
+			}
+			counts = append(counts, fmt.Sprintf("%s=%d", c.Key, n))
+			continue
+		}
+		m, _ := kb[c.Key].(map[string]any)
+		counts = append(counts, fmt.Sprintf("%s=%d", c.Key, len(m)))
+	}
+	fmt.Println("  records: " + strings.Join(counts, ", "))
+	if tax, ok := kb["taxonomy"].(map[string]any); ok {
+		var parts []string
+		for _, k := range sortedAnyKeys(tax) {
+			if l, ok := tax[k].([]any); ok {
+				parts = append(parts, fmt.Sprintf("%s=%d", k, len(l)))
+			}
+		}
+		if len(parts) == 0 {
+			fmt.Println("  taxonomy: empty")
+		} else {
+			fmt.Println("  taxonomy: " + strings.Join(parts, ", "))
+		}
+	} else {
+		fmt.Println("  taxonomy: none (open category fields accept any non-empty string)")
+	}
+	status := "PASS"
+	if !res.SchemaOK {
+		status = "FAIL"
+	}
+	fmt.Printf("[%s] JSON Schema validation\n", status)
+	if !res.SchemaOK {
+		fmt.Println(res.SchemaOutput)
+	}
+	for _, e := range res.Errors {
+		fmt.Println("ERROR", e)
+	}
+	fmt.Printf("%d errors\n", res.ErrorCount())
+	if res.OK() {
+		return 0
+	}
+	return 1
+}
+
+func sortedAnyKeys(m map[string]any) []string {
+	var ks []string
+	for k := range m {
+		ks = append(ks, k)
+	}
+	for i := range ks {
+		for j := i + 1; j < len(ks); j++ {
+			if ks[j] < ks[i] {
+				ks[i], ks[j] = ks[j], ks[i]
+			}
+		}
+	}
+	return ks
+}
+
+func readJD(path string) (string, error) {
+	if path == "" {
+		return "", nil
+	}
+	b, err := os.ReadFile(path)
+	return string(b), err
+}
+
+func writeOut(path string, data []byte) error {
+	if path == "-" {
+		_, err := os.Stdout.Write(data)
+		return err
+	}
+	if dir := filepath.Dir(path); dir != "" {
+		_ = os.MkdirAll(dir, 0o755)
+	}
+	return os.WriteFile(path, data, 0o644)
+}
+
+func cmdResolve(args []string) int {
+	fs := flag.NewFlagSet("resolve", flag.ContinueOnError)
+	resume := fs.String("resume", "", "resume id, e.g. RES-fde-ai")
+	jd := fs.String("jd", "", "optional job description text file")
+	out := fs.String("out", "-", "output resolved JSON (default stdout)")
+	schema := fs.String("schema", "", "JSON Schema file")
+	if err := fs.Parse(reorder(args)); err != nil {
+		return 2
+	}
+	if fs.NArg() != 1 || *resume == "" {
+		fmt.Fprintln(os.Stderr, "usage: workgraph resolve <records_dir|kb.yaml> --resume RES-id")
+		return 2
+	}
+	kb, ok := loadValid(fs.Arg(0), *schema, true)
+	if !ok {
+		return 1
+	}
+	jdText, err := readJD(*jd)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		return 1
+	}
+	res, err := workgraph.Resolve(kb, *resume, jdText, nil)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "error:", err)
+		return 1
+	}
+	b, _ := json.MarshalIndent(res, "", "  ")
+	if err := writeOut(*out, append(b, '\n')); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		return 1
+	}
+	return 0
+}
+
+func cmdExport(args []string) int {
+	fs := flag.NewFlagSet("export", flag.ContinueOnError)
+	resume := fs.String("resume", "", "resume id, e.g. RES-fde-ai")
+	format := fs.String("format", "rendercv", "export format: "+strings.Join(workgraph.ListExporters(), ", "))
+	out := fs.String("out", "", "output file (default <resume>.<ext>; '-' for stdout)")
+	jd := fs.String("jd", "", "optional job description text file used to rank achievements")
+	manifest := fs.String("manifest", "", "write the manifest JSON listing the records used")
+	schema := fs.String("schema", "", "JSON Schema file")
+	if err := fs.Parse(reorder(args)); err != nil {
+		return 2
+	}
+	if fs.NArg() != 1 || *resume == "" {
+		fmt.Fprintln(os.Stderr, "usage: workgraph export <records_dir|kb.yaml> --resume RES-id [--format ...]")
+		return 2
+	}
+	exp, err := workgraph.GetExporter(*format)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		return 2
+	}
+	kb, ok := loadValid(fs.Arg(0), *schema, true)
+	if !ok {
+		return 1
+	}
+	jdText, err := readJD(*jd)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		return 1
+	}
+	res, err := workgraph.Resolve(kb, *resume, jdText, nil)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "error:", err)
+		return 1
+	}
+	data, err := exp.Export(res)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		return 1
+	}
+	outPath := *out
+	if outPath == "" {
+		outPath = *resume + exp.Extension()
+	}
+	if err := writeOut(outPath, data); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		return 1
+	}
+	if *manifest != "" {
+		m := res.Manifest
+		b, _ := json.MarshalIndent(map[string]any{
+			"resume": m.Resume, "focus": m.Focus, "jd_ranking": m.JDRanking, "included": m.Included,
+			"bullets": m.Bullets, "left_out": m.LeftOut, "jd_ranking_by_owner": m.JDRankingByOwner,
+			"jd": nilIfEmptyStr(*jd), "format": *format, "output": outPath, "output_sha256": sha(data),
+		}, "", "  ")
+		if err := writeOut(*manifest, append(b, '\n')); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			return 1
+		}
+	}
+	if outPath != "-" {
+		inc := res.Manifest.Included
+		var parts []string
+		for _, k := range []string{"persons", "companies", "roles", "achievements", "projects", "skills", "certifications", "education", "languages"} {
+			parts = append(parts, fmt.Sprintf("%s=%d", k, len(inc[k])))
+		}
+		fmt.Printf("exported %s (%s) -> %s\n", *resume, *format, outPath)
+		fmt.Printf("included: %s; left out=%d\n", strings.Join(parts, ", "), len(res.Manifest.LeftOut))
+	}
+	return 0
+}
+
+func nilIfEmptyStr(s string) any {
+	if s == "" {
+		return nil
+	}
+	return s
+}
+
+func sha(b []byte) string {
+	h := sha256.Sum256(b)
+	return hex.EncodeToString(h[:])
+}
+
+func cmdATS(args []string) int {
+	fs := flag.NewFlagSet("ats", flag.ContinueOnError)
+	jd := fs.String("jd", "", "job description text file")
+	kbPath := fs.String("kb", "", "knowledge base (records dir or YAML) whose skills and aliases are the keyword vocabulary")
+	kwPath := fs.String("keywords", "", "keywords YAML file (keywords: [...], aliases: {...})")
+	name := fs.String("name", "", "candidate name expected at top (default: first non-empty line)")
+	email := fs.String("email", "", "candidate email (default: first email found)")
+	sections := fs.String("sections", "", "comma-separated section headings in expected order")
+	top := fs.Int("top", 60, "max JD keywords to evaluate")
+	maxPages := fs.Int("max-pages", 2, "page budget")
+	asJSON := fs.Bool("json", false, "emit JSON instead of text")
+	if err := fs.Parse(reorder(args)); err != nil {
+		return 2
+	}
+	if fs.NArg() != 1 {
+		fmt.Fprintln(os.Stderr, "usage: workgraph ats <resume.pdf> [--jd jd.txt] [--kb ...] [--keywords ...]")
+		return 2
+	}
+	opts := workgraph.ATSOptions{Name: *name, Email: *email, Top: *top, MaxPages: *maxPages}
+	if *sections != "" {
+		for _, s := range strings.Split(*sections, ",") {
+			if s = strings.TrimSpace(s); s != "" {
+				opts.Sections = append(opts.Sections, s)
+			}
+		}
+	}
+	var err error
+	if opts.JDText, err = readJD(*jd); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		return 2
+	}
+	var parts []*workgraph.Keywords
+	if *kbPath != "" {
+		kb, ok := loadValid(*kbPath, "", true)
+		if !ok {
+			return 1
+		}
+		parts = append(parts, workgraph.KeywordsFromKB(kb))
+	}
+	if *kwPath != "" {
+		kw, err := workgraph.LoadKeywords(*kwPath)
+		if err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			return 2
+		}
+		parts = append(parts, kw)
+	}
+	opts.Keywords = workgraph.MergeKeywords(parts...)
+	rep, err := workgraph.CheckATS(fs.Arg(0), opts)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "error:", err)
+		return 2
+	}
+	if *asJSON {
+		os.Stdout.Write(workgraph.ATSReportJSON(rep))
+	} else {
+		fmt.Print(workgraph.FormatATS(rep, *jd))
+	}
+	if rep.Failed() {
+		return 1
+	}
+	return 0
+}

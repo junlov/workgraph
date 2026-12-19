@@ -1,0 +1,14 @@
+id: ACH-contoso-crm-migration
+title: Migrated customer records from LegacyCRM into a new CRM for 12 clients.
+role: ROLE-contoso-integration
+skills:
+- SKILL-legacy-crm
+- SKILL-sql
+disciplines:
+- data_engineering
+- revenue_operations
+bullets:
+- text: Migrated customer records from LegacyCRM into a new CRM for 12 clients.
+source:
+- Synthetic example record.
+sort_order: 1

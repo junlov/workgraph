@@ -1,0 +1,29 @@
+# Compiled binary
+/workgraph
+bin/
+
+# Generated output
+out/
+rendered/
+
+# Python tooling used only at the edges (LinkML)
+venv/
+.venv/
+__pycache__/
+*.pyc
+
+# Vendored ontologies fetched by ohi
+vendor-ontologies/
+schema/vendor/
+.ohi/
+
+# Private knowledge bases
+private/
+
+# OS / editor files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*~

@@ -1,0 +1,15 @@
+id: ACH-northwind-erp-integration
+title: Designed integrations between ExampleERP and the customer data platform for three enterprise customers.
+role: ROLE-northwind-fde
+skills:
+- SKILL-erp-suite
+disciplines:
+- solution_architecture
+- systems_engineering
+bullets:
+- text: Designed integrations between ExampleERP and the customer data platform for three enterprise customers.
+  label: Solution Architecture
+source:
+- Synthetic example record.
+weight: 5
+sort_order: 1

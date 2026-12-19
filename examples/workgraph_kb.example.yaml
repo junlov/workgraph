@@ -1,0 +1,289 @@
+achievements:
+  ACH-contoso-crm-migration:
+    bullets:
+      - text: Migrated customer records from LegacyCRM into a new CRM for 12 clients.
+    disciplines:
+      - data_engineering
+      - revenue_operations
+    id: ACH-contoso-crm-migration
+    role: ROLE-contoso-integration
+    skills:
+      - SKILL-legacy-crm
+      - SKILL-sql
+    sort_order: 1
+    source:
+      - Synthetic example record.
+    title: Migrated customer records from LegacyCRM into a new CRM for 12 clients.
+  ACH-northwind-dbt-pipeline:
+    bullets:
+      - label: Data Engineering
+        text: Built dbt pipelines with 400+ tests that load finance data nightly.
+    disciplines:
+      - data_engineering
+    id: ACH-northwind-dbt-pipeline
+    role: ROLE-northwind-fde
+    skills:
+      - SKILL-dbt
+      - SKILL-sql
+    sort_order: 2
+    source:
+      - Synthetic example record.
+    title: Built dbt pipelines with 400+ tests that load finance data nightly.
+    weight: 4
+  ACH-northwind-erp-integration:
+    bullets:
+      - label: Solution Architecture
+        text: Designed integrations between ExampleERP and the customer data platform for three enterprise customers.
+    disciplines:
+      - solution_architecture
+      - systems_engineering
+    id: ACH-northwind-erp-integration
+    role: ROLE-northwind-fde
+    skills:
+      - SKILL-erp-suite
+    sort_order: 1
+    source:
+      - Synthetic example record.
+    title: Designed integrations between ExampleERP and the customer data platform for three enterprise customers.
+    weight: 5
+  ACH-northwind-mcp-server:
+    bullets:
+      - label: Governed AI Delivery
+        text: Built an MCP server in Python that lets support agents query account data with human approval.
+    disciplines:
+      - governed_ai
+      - software_development
+    id: ACH-northwind-mcp-server
+    role: ROLE-northwind-fde
+    skills:
+      - SKILL-mcp
+      - SKILL-python
+    sort_order: 3
+    source:
+      - Synthetic example record.
+    title: Built an MCP server that lets support agents query account data with human approval.
+    weight: 4
+  ACH-prj-orbit-cli:
+    bullets:
+      - text: Open-source Python CLI for scheduling data sync jobs.
+    disciplines:
+      - software_development
+    id: ACH-prj-orbit-cli
+    project: PRJ-orbit-cli
+    skills:
+      - SKILL-python
+    sort_order: 1
+    title: Open-source Python CLI for scheduling data sync jobs.
+certifications:
+  CERT-example-cloud-architect:
+    id: CERT-example-cloud-architect
+    issued_date: 2024-04
+    issuer: Example Cloud
+    name: Example Cloud Architect - Associate
+    sort_order: 1
+    status: active
+  CERT-example-old-cert:
+    id: CERT-example-old-cert
+    issued_date: 2018-01
+    issuer: Example Institute
+    name: Example Legacy Certification
+    sort_order: 2
+    status: expired
+companies:
+  COMP-contoso-consulting:
+    company_type: consultancy
+    id: COMP-contoso-consulting
+    name: Contoso Consulting
+  COMP-northwind-labs:
+    company_type: vendor
+    id: COMP-northwind-labs
+    name: Northwind Labs
+education:
+  EDU-example-state-university:
+    area: Computer Science
+    degree: Bachelor of Science (B.S.)
+    id: EDU-example-state-university
+    institution: Example State University
+    sort_order: 1
+languages:
+  LANG-en:
+    id: LANG-en
+    name: English
+    proficiency: native
+    sort_order: 1
+  LANG-es:
+    id: LANG-es
+    name: Spanish
+    proficiency: professional_working
+    sort_order: 2
+person:
+  email: alex.rivera@example.com
+  github: https://github.com/alex-rivera-example
+  id: PER-alex-rivera
+  linkedin: https://www.linkedin.com/in/alex-rivera-example
+  location: United States (Remote)
+  name: Alex Rivera
+  website: https://alexrivera.example.com
+projects:
+  PRJ-orbit-cli:
+    id: PRJ-orbit-cli
+    name: orbit-cli
+    skills:
+      - SKILL-python
+    sort_order: 1
+    url: https://github.com/alex-rivera-example/orbit-cli
+resumes:
+  RES-erp-sa:
+    exclude_cert_statuses:
+      - expired
+    focus: enterprise_erp_sa
+    headline: Enterprise Solutions Architect | ERP Integration & Data Migration
+    highlight_skills:
+      - SKILL-erp-suite
+    id: RES-erp-sa
+    max_bullets_per_role: 3
+    name: Enterprise ERP Solutions Architect
+    page_budget: 2
+    priority_disciplines:
+      - solution_architecture
+      - systems_engineering
+      - data_engineering
+    projects_section_title: Selected Projects
+    skills_group_order:
+      - Enterprise Systems
+      - Data Engineering
+      - Engineering
+    summary: Solutions architect focused on ERP integration and data migration for enterprise customers.
+  RES-fde-ai:
+    exclude_cert_statuses:
+      - expired
+    focus: fde_ai_vendor
+    headline: Forward Deployed Engineer | Data Integration & Governed AI
+    highlight_skills:
+      - SKILL-mcp
+      - SKILL-dbt
+    id: RES-fde-ai
+    max_bullets_per_role: 3
+    name: Forward Deployed Engineer (AI)
+    page_budget: 2
+    priority_disciplines:
+      - governed_ai
+      - solution_architecture
+      - data_engineering
+    projects_section_title: Selected Projects
+    render_options:
+      label_current_role_bullets: true
+    skills_group_order:
+      - Enterprise Systems
+      - Data Engineering
+      - Engineering
+    summary: Forward Deployed Engineer who integrates enterprise finance systems with modern data platforms and builds governed AI tooling. Combines data engineering, solution architecture, and customer-facing delivery.
+roles:
+  ROLE-contoso-integration:
+    company: COMP-contoso-consulting
+    end_date: 2025-02
+    id: ROLE-contoso-integration
+    sort_order: 2
+    start_date: 2022-06
+    title: Integration Consultant
+  ROLE-northwind-fde:
+    company: COMP-northwind-labs
+    end_date: present
+    id: ROLE-northwind-fde
+    location: Remote
+    sort_order: 1
+    start_date: 2025-03
+    summary: Embedded technical owner for enterprise customers integrating data platforms with core finance systems.
+    team: Platform Engineering
+    title: Forward Deployed Engineer
+skills:
+  SKILL-dbt:
+    aliases:
+      - dbt
+      - dbt Core
+    category: data_pipeline
+    id: SKILL-dbt
+    name: dbt
+    skills_group: Data Engineering
+    sort_order: 1
+  SKILL-erp-suite:
+    aliases:
+      - ExampleERP
+      - ERP
+    category: erp
+    id: SKILL-erp-suite
+    name: ExampleERP
+    skills_group: Enterprise Systems
+    sort_order: 1
+  SKILL-legacy-crm:
+    aliases:
+      - LegacyCRM
+    category: crm
+    id: SKILL-legacy-crm
+    name: LegacyCRM
+    skills_group: Enterprise Systems
+    sort_order: 2
+  SKILL-mcp:
+    aliases:
+      - MCP
+      - MCP servers
+    category: ai_llm
+    id: SKILL-mcp
+    name: MCP servers
+    skills_group: Engineering
+    sort_order: 1
+  SKILL-python:
+    aliases:
+      - Python
+    category: language
+    id: SKILL-python
+    name: Python
+    skills_group: Engineering
+    sort_order: 2
+  SKILL-sql:
+    aliases:
+      - SQL
+    category: data_pipeline
+    id: SKILL-sql
+    name: SQL
+    skills_group: Data Engineering
+    sort_order: 2
+taxonomy:
+  certification_statuses:
+    - value: active
+    - value: renewed
+    - value: expired
+  company_types:
+    - value: consultancy
+    - value: vendor
+    - value: startup
+  disciplines:
+    - value: solution_architecture
+    - value: systems_engineering
+    - value: data_engineering
+    - value: software_development
+    - value: governed_ai
+    - value: revenue_operations
+  focuses:
+    - value: fde_ai_vendor
+    - value: enterprise_erp_sa
+  language_proficiencies:
+    - label: Native
+      value: native
+    - label: Full Professional
+      value: full_professional
+    - label: Professional Working
+      value: professional_working
+    - label: Limited Working
+      value: limited_working
+    - label: Elementary
+      value: elementary
+  role_kinds:
+    - value: employment
+    - value: independent_consulting
+  skill_categories:
+    - value: erp
+    - value: crm
+    - value: data_pipeline
+    - value: ai_llm
+    - value: language

@@ -1,0 +1,8 @@
+id: SKILL-dbt
+name: dbt
+category: data_pipeline
+aliases:
+- dbt
+- dbt Core
+skills_group: Data Engineering
+sort_order: 1

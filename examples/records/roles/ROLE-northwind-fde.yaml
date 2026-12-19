@@ -1,0 +1,9 @@
+id: ROLE-northwind-fde
+title: Forward Deployed Engineer
+company: COMP-northwind-labs
+start_date: 2025-03
+end_date: present
+location: Remote
+summary: Embedded technical owner for enterprise customers integrating data platforms with core finance systems.
+sort_order: 1
+team: Platform Engineering

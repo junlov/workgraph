@@ -1,0 +1,7 @@
+id: SKILL-legacy-crm
+name: LegacyCRM
+category: crm
+aliases:
+- LegacyCRM
+skills_group: Enterprise Systems
+sort_order: 2

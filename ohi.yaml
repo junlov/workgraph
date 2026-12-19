@@ -1,0 +1,14 @@
+# Ontologies referenced by this project (mapped by CURIE, never imported).
+# Docs: https://ohi.dev/docs/guides/projects/
+format_version: 1
+default_format: linkml-yaml
+download_dir: .ohi
+dependencies:
+  - ontology: schemaorg/schemaorg@30.1
+    format: linkml-yaml
+  - ontology: w3c/prov-o@2013
+    format: linkml-yaml
+  - ontology: w3c/org@2014
+    format: linkml-yaml
+  - ontology: w3c/skos@2009
+    format: linkml-yaml

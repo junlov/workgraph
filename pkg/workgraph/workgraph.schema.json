@@ -1,0 +1,2077 @@
+{
+  "$defs": {
+    "Achievement": {
+      "additionalProperties": false,
+      "description": "One piece of work you did (id prefix ACH-), belonging to one role or one project, with the resume bullets written for it. Can also hold STAR notes (situation, task, action, result).",
+      "properties": {
+        "action": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "bullets": {
+          "items": {
+            "$ref": "#/$defs/Bullet"
+          },
+          "type": "array"
+        },
+        "disciplines": {
+          "description": "Open strings naming the kinds of work involved. Checked against taxonomy.disciplines if defined.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "good_for": {
+          "description": "Resume focuses this achievement suits. Empty means any.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "id": {
+          "pattern": "^[A-Z][A-Z0-9]*-[a-z0-9]+(-[a-z0-9]+)*$",
+          "type": "string"
+        },
+        "metrics": {
+          "items": {
+            "$ref": "#/$defs/Metric"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "project": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "result": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "role": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "situation": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "skills": {
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "sort_order": {
+          "description": "Order of this bullet within its role or project (ascending).",
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "source": {
+          "description": "Where this came from, as a URL or a short note.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "task": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "title": {
+          "description": "Short plain-English description of what happened.",
+          "type": "string"
+        },
+        "weight": {
+          "description": "5 = flagship, 1 = filler. Used when ranking against a job description.",
+          "maximum": 5,
+          "minimum": 1,
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "bullets"
+      ],
+      "title": "Achievement",
+      "type": "object"
+    },
+    "Achievement__identifier_optional": {
+      "additionalProperties": false,
+      "description": "One piece of work you did (id prefix ACH-), belonging to one role or one project, with the resume bullets written for it. Can also hold STAR notes (situation, task, action, result).",
+      "properties": {
+        "action": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "bullets": {
+          "items": {
+            "$ref": "#/$defs/Bullet"
+          },
+          "type": "array"
+        },
+        "disciplines": {
+          "description": "Open strings naming the kinds of work involved. Checked against taxonomy.disciplines if defined.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "good_for": {
+          "description": "Resume focuses this achievement suits. Empty means any.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "id": {
+          "pattern": "^[A-Z][A-Z0-9]*-[a-z0-9]+(-[a-z0-9]+)*$",
+          "type": "string"
+        },
+        "metrics": {
+          "items": {
+            "$ref": "#/$defs/Metric"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "project": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "result": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "role": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "situation": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "skills": {
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "sort_order": {
+          "description": "Order of this bullet within its role or project (ascending).",
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "source": {
+          "description": "Where this came from, as a URL or a short note.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "task": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "title": {
+          "description": "Short plain-English description of what happened.",
+          "type": "string"
+        },
+        "weight": {
+          "description": "5 = flagship, 1 = filler. Used when ranking against a job description.",
+          "maximum": 5,
+          "minimum": 1,
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "title",
+        "bullets"
+      ],
+      "title": "Achievement",
+      "type": "object"
+    },
+    "AltTitle": {
+      "additionalProperties": false,
+      "description": "Another phrasing of a role title, optionally tied to a resume focus.",
+      "properties": {
+        "focus": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "title": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "title"
+      ],
+      "title": "AltTitle",
+      "type": "object"
+    },
+    "Bullet": {
+      "additionalProperties": false,
+      "description": "One way of wording an achievement on a resume.",
+      "properties": {
+        "hide": {
+          "description": "Keep this wording but don't use it on resumes.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "label": {
+          "description": "Optional bold prefix, e.g. \"Data Engineering\", printed when the resume asks for labels.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "tags": {
+          "description": "Free tags, e.g. [\"fde\", \"erp\", \"ai\"]. A bullet tagged with the resume's focus is preferred for that resume.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "text": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "text"
+      ],
+      "title": "Bullet",
+      "type": "object"
+    },
+    "Certification": {
+      "additionalProperties": false,
+      "description": "A credential (id prefix CERT-).",
+      "properties": {
+        "display_text": {
+          "description": "Optional exact line printed for this credential.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "expires_date": {
+          "pattern": "^\\d{4}(-(0[1-9]|1[0-2]))?$",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "good_for": {
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "id": {
+          "pattern": "^[A-Z][A-Z0-9]*-[a-z0-9]+(-[a-z0-9]+)*$",
+          "type": "string"
+        },
+        "issued_date": {
+          "pattern": "^\\d{4}(-(0[1-9]|1[0-2]))?$",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "issuer": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "sort_order": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "status": {
+          "description": "Open string, default \"active\". The value \"expired\" leaves the credential off every resume.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "issuer"
+      ],
+      "title": "Certification",
+      "type": "object"
+    },
+    "Certification__identifier_optional": {
+      "additionalProperties": false,
+      "description": "A credential (id prefix CERT-).",
+      "properties": {
+        "display_text": {
+          "description": "Optional exact line printed for this credential.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "expires_date": {
+          "pattern": "^\\d{4}(-(0[1-9]|1[0-2]))?$",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "good_for": {
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "id": {
+          "pattern": "^[A-Z][A-Z0-9]*-[a-z0-9]+(-[a-z0-9]+)*$",
+          "type": "string"
+        },
+        "issued_date": {
+          "pattern": "^\\d{4}(-(0[1-9]|1[0-2]))?$",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "issuer": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "sort_order": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "status": {
+          "description": "Open string, default \"active\". The value \"expired\" leaves the credential off every resume.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "name",
+        "issuer"
+      ],
+      "title": "Certification",
+      "type": "object"
+    },
+    "Company": {
+      "additionalProperties": false,
+      "description": "An employer, client, or independent practice (id prefix COMP-).",
+      "properties": {
+        "company_type": {
+          "description": "Open string, e.g. \"enterprise\", \"consultancy\". Checked against taxonomy.company_types if defined.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "id": {
+          "pattern": "^[A-Z][A-Z0-9]*-[a-z0-9]+(-[a-z0-9]+)*$",
+          "type": "string"
+        },
+        "industry": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "name": {
+          "type": "string"
+        },
+        "notes": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "name"
+      ],
+      "title": "Company",
+      "type": "object"
+    },
+    "Company__identifier_optional": {
+      "additionalProperties": false,
+      "description": "An employer, client, or independent practice (id prefix COMP-).",
+      "properties": {
+        "company_type": {
+          "description": "Open string, e.g. \"enterprise\", \"consultancy\". Checked against taxonomy.company_types if defined.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "id": {
+          "pattern": "^[A-Z][A-Z0-9]*-[a-z0-9]+(-[a-z0-9]+)*$",
+          "type": "string"
+        },
+        "industry": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "name": {
+          "type": "string"
+        },
+        "notes": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "title": "Company",
+      "type": "object"
+    },
+    "Education": {
+      "additionalProperties": false,
+      "description": "A degree or program (id prefix EDU-). The person-to-school relation maps to schema:alumniOf.",
+      "properties": {
+        "area": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "degree": {
+          "type": "string"
+        },
+        "end_date": {
+          "pattern": "^\\d{4}(-(0[1-9]|1[0-2]))?$",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "id": {
+          "pattern": "^[A-Z][A-Z0-9]*-[a-z0-9]+(-[a-z0-9]+)*$",
+          "type": "string"
+        },
+        "institution": {
+          "type": "string"
+        },
+        "sort_order": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "institution",
+        "degree"
+      ],
+      "title": "Education",
+      "type": "object"
+    },
+    "Education__identifier_optional": {
+      "additionalProperties": false,
+      "description": "A degree or program (id prefix EDU-). The person-to-school relation maps to schema:alumniOf.",
+      "properties": {
+        "area": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "degree": {
+          "type": "string"
+        },
+        "end_date": {
+          "pattern": "^\\d{4}(-(0[1-9]|1[0-2]))?$",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "id": {
+          "pattern": "^[A-Z][A-Z0-9]*-[a-z0-9]+(-[a-z0-9]+)*$",
+          "type": "string"
+        },
+        "institution": {
+          "type": "string"
+        },
+        "sort_order": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "institution",
+        "degree"
+      ],
+      "title": "Education",
+      "type": "object"
+    },
+    "ExternalCode": {
+      "additionalProperties": false,
+      "description": "",
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "match": {
+          "description": "exact (skos:exactMatch) or close (skos:closeMatch).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "vocabulary": {
+          "description": "Open string naming the vocabulary, e.g. \"esco\", \"onet\". Checked against taxonomy.external_vocabularies if defined.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "vocabulary",
+        "code"
+      ],
+      "title": "ExternalCode",
+      "type": "object"
+    },
+    "Language": {
+      "additionalProperties": false,
+      "description": "A spoken language (id prefix LANG-).",
+      "properties": {
+        "id": {
+          "pattern": "^[A-Z][A-Z0-9]*-[a-z0-9]+(-[a-z0-9]+)*$",
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "proficiency": {
+          "description": "Open string, e.g. \"native\", \"full_professional\". Printed with the display label from taxonomy.language_proficiencies if set, otherwise title-cased.",
+          "type": "string"
+        },
+        "sort_order": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "proficiency"
+      ],
+      "title": "Language",
+      "type": "object"
+    },
+    "Language__identifier_optional": {
+      "additionalProperties": false,
+      "description": "A spoken language (id prefix LANG-).",
+      "properties": {
+        "id": {
+          "pattern": "^[A-Z][A-Z0-9]*-[a-z0-9]+(-[a-z0-9]+)*$",
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "proficiency": {
+          "description": "Open string, e.g. \"native\", \"full_professional\". Printed with the display label from taxonomy.language_proficiencies if set, otherwise title-cased.",
+          "type": "string"
+        },
+        "sort_order": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "name",
+        "proficiency"
+      ],
+      "title": "Language",
+      "type": "object"
+    },
+    "Metric": {
+      "additionalProperties": false,
+      "description": "",
+      "properties": {
+        "context": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "label": {
+          "type": "string"
+        },
+        "unit": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "value": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "label",
+        "value"
+      ],
+      "title": "Metric",
+      "type": "object"
+    },
+    "Person": {
+      "additionalProperties": false,
+      "description": "Header identity (id prefix PER-).",
+      "properties": {
+        "email": {
+          "type": "string"
+        },
+        "github": {
+          "format": "uri",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "id": {
+          "pattern": "^[A-Z][A-Z0-9]*-[a-z0-9]+(-[a-z0-9]+)*$",
+          "type": "string"
+        },
+        "linkedin": {
+          "format": "uri",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "location": {
+          "description": "Resume header location, e.g. \"United States (Remote)\".",
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "website": {
+          "format": "uri",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "work_authorization": {
+          "description": "Private note (e.g. citizenship / sponsorship). Only shown when a resume sets render_options.show_work_authorization.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "email",
+        "location"
+      ],
+      "title": "Person",
+      "type": "object"
+    },
+    "Project": {
+      "additionalProperties": false,
+      "description": "A side, independent, or open-source project (id prefix PRJ-).",
+      "properties": {
+        "disciplines": {
+          "description": "Open strings naming the kinds of work involved. Checked against taxonomy.disciplines if defined.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "end_date": {
+          "pattern": "^(\\d{4}(-(0[1-9]|1[0-2]))?|present)$",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "good_for": {
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "hide": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "id": {
+          "pattern": "^[A-Z][A-Z0-9]*-[a-z0-9]+(-[a-z0-9]+)*$",
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "skills": {
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "sort_order": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "start_date": {
+          "pattern": "^\\d{4}(-(0[1-9]|1[0-2]))?$",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "url": {
+          "format": "uri",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "name"
+      ],
+      "title": "Project",
+      "type": "object"
+    },
+    "Project__identifier_optional": {
+      "additionalProperties": false,
+      "description": "A side, independent, or open-source project (id prefix PRJ-).",
+      "properties": {
+        "disciplines": {
+          "description": "Open strings naming the kinds of work involved. Checked against taxonomy.disciplines if defined.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "end_date": {
+          "pattern": "^(\\d{4}(-(0[1-9]|1[0-2]))?|present)$",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "good_for": {
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "hide": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "id": {
+          "pattern": "^[A-Z][A-Z0-9]*-[a-z0-9]+(-[a-z0-9]+)*$",
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "skills": {
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "sort_order": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "start_date": {
+          "pattern": "^\\d{4}(-(0[1-9]|1[0-2]))?$",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "url": {
+          "format": "uri",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "title": "Project",
+      "type": "object"
+    },
+    "RenderOptions": {
+      "additionalProperties": true,
+      "description": "A free-form map of renderer settings. Any keys are allowed.",
+      "title": "RenderOptions",
+      "type": "object"
+    },
+    "Resume": {
+      "additionalProperties": false,
+      "description": "A tailored resume (id prefix RES-) that picks and orders records from the knowledge base.",
+      "properties": {
+        "achievements": {
+          "description": "If set, only these achievements are used.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "certifications": {
+          "description": "Certifications to include, in order. If absent, all whose status isn't in exclude_cert_statuses.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "education": {
+          "description": "Education entries to include, in order. If absent, all.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "exclude_cert_statuses": {
+          "description": "Certifications whose status is in this list are left off this resume, e.g. [expired]. If absent, no certification is left off because of its status.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "exclude_role_kinds": {
+          "description": "Roles whose kind is in this list are left off this resume, e.g. [earlier_sales]. If absent, no role is left off because of its kind.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "focus": {
+          "type": "string"
+        },
+        "headline": {
+          "type": "string"
+        },
+        "hide_skills": {
+          "description": "Skills this resume leaves out.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "highlight_skills": {
+          "description": "Skills that count extra when ranking achievements against a job description.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "id": {
+          "pattern": "^[A-Z][A-Z0-9]*-[a-z0-9]+(-[a-z0-9]+)*$",
+          "type": "string"
+        },
+        "include_summary": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "max_bullets_per_role": {
+          "minimum": 1,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "name": {
+          "description": "Optional human-readable name, e.g. \"Forward Deployed Engineer\".",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "page_budget": {
+          "maximum": 3,
+          "minimum": 1,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "priority_disciplines": {
+          "description": "Open strings naming the kinds of work involved. Checked against taxonomy.disciplines if defined.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "projects": {
+          "description": "Projects to include, in order. If absent, all projects that aren't hidden.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "projects_section_title": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "render_options": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RenderOptions"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Optional free-form map of layout or renderer settings for this resume, e.g. render_options.label_current_role_bullets or render_options.rendercv.design. The core schema does not define its keys; each exporter reads the ones it knows."
+        },
+        "roles": {
+          "description": "Roles to include, in order. If absent, all roles that aren't hidden.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "skills": {
+          "description": "Skills lines, printed as written. If absent, Skills are generated from Skill records.",
+          "items": {
+            "$ref": "#/$defs/SkillLine"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "skills_group_order": {
+          "description": "Order of skills_group labels when Skills are generated from Skill records.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "summary": {
+          "description": "Summary paragraph, printed as written.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "focus",
+        "headline"
+      ],
+      "title": "Resume",
+      "type": "object"
+    },
+    "Resume__identifier_optional": {
+      "additionalProperties": false,
+      "description": "A tailored resume (id prefix RES-) that picks and orders records from the knowledge base.",
+      "properties": {
+        "achievements": {
+          "description": "If set, only these achievements are used.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "certifications": {
+          "description": "Certifications to include, in order. If absent, all whose status isn't in exclude_cert_statuses.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "education": {
+          "description": "Education entries to include, in order. If absent, all.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "exclude_cert_statuses": {
+          "description": "Certifications whose status is in this list are left off this resume, e.g. [expired]. If absent, no certification is left off because of its status.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "exclude_role_kinds": {
+          "description": "Roles whose kind is in this list are left off this resume, e.g. [earlier_sales]. If absent, no role is left off because of its kind.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "focus": {
+          "type": "string"
+        },
+        "headline": {
+          "type": "string"
+        },
+        "hide_skills": {
+          "description": "Skills this resume leaves out.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "highlight_skills": {
+          "description": "Skills that count extra when ranking achievements against a job description.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "id": {
+          "pattern": "^[A-Z][A-Z0-9]*-[a-z0-9]+(-[a-z0-9]+)*$",
+          "type": "string"
+        },
+        "include_summary": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "max_bullets_per_role": {
+          "minimum": 1,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "name": {
+          "description": "Optional human-readable name, e.g. \"Forward Deployed Engineer\".",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "page_budget": {
+          "maximum": 3,
+          "minimum": 1,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "priority_disciplines": {
+          "description": "Open strings naming the kinds of work involved. Checked against taxonomy.disciplines if defined.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "projects": {
+          "description": "Projects to include, in order. If absent, all projects that aren't hidden.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "projects_section_title": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "render_options": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RenderOptions"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Optional free-form map of layout or renderer settings for this resume, e.g. render_options.label_current_role_bullets or render_options.rendercv.design. The core schema does not define its keys; each exporter reads the ones it knows."
+        },
+        "roles": {
+          "description": "Roles to include, in order. If absent, all roles that aren't hidden.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "skills": {
+          "description": "Skills lines, printed as written. If absent, Skills are generated from Skill records.",
+          "items": {
+            "$ref": "#/$defs/SkillLine"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "skills_group_order": {
+          "description": "Order of skills_group labels when Skills are generated from Skill records.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "summary": {
+          "description": "Summary paragraph, printed as written.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "focus",
+        "headline"
+      ],
+      "title": "Resume",
+      "type": "object"
+    },
+    "Role": {
+      "additionalProperties": false,
+      "description": "One position (or a promotion-group header) at one company (id prefix ROLE-).",
+      "properties": {
+        "alt_titles": {
+          "description": "Other ways to phrase the same title, each a plain string or {title, focus}. A resume uses the alt title whose focus matches the resume's focus.",
+          "items": {
+            "$ref": "#/$defs/AltTitle"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "company": {
+          "type": "string"
+        },
+        "company_name": {
+          "description": "Optional company line as printed, when it differs from Company.name.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "date_label": {
+          "description": "Optional free-text date printed instead of start/end, e.g. \"2023 - 2024\".",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "end_date": {
+          "pattern": "^(\\d{4}(-(0[1-9]|1[0-2]))?|present)$",
+          "type": "string"
+        },
+        "hide": {
+          "description": "Keep the role in your history but don't print it as its own entry. Its achievements still appear under a visible parent role.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "id": {
+          "pattern": "^[A-Z][A-Z0-9]*-[a-z0-9]+(-[a-z0-9]+)*$",
+          "type": "string"
+        },
+        "kind": {
+          "description": "Open string for the kind of role, e.g. \"employment\" (default). Checked against taxonomy.role_kinds if defined.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "location": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "parent_role": {
+          "description": "Groups a sub-position under a parent entry (e.g. a short internal move under a unified tenure).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "progression_note": {
+          "description": "Printed as a second position line, e.g. \"Promoted from Senior Consultant\".",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "show_on": {
+          "description": "If set, only resumes with one of these focuses include the role.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "sort_order": {
+          "description": "Order within Experience (ascending). Ties break by start_date descending, then id.",
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "start_date": {
+          "pattern": "^\\d{4}(-(0[1-9]|1[0-2]))?$",
+          "type": "string"
+        },
+        "summary": {
+          "description": "Optional one-line scope opener printed under the role header.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "team": {
+          "description": "Optional team, department, or practice area within the company.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "title": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "company",
+        "start_date",
+        "end_date"
+      ],
+      "title": "Role",
+      "type": "object"
+    },
+    "Role__identifier_optional": {
+      "additionalProperties": false,
+      "description": "One position (or a promotion-group header) at one company (id prefix ROLE-).",
+      "properties": {
+        "alt_titles": {
+          "description": "Other ways to phrase the same title, each a plain string or {title, focus}. A resume uses the alt title whose focus matches the resume's focus.",
+          "items": {
+            "$ref": "#/$defs/AltTitle"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "company": {
+          "type": "string"
+        },
+        "company_name": {
+          "description": "Optional company line as printed, when it differs from Company.name.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "date_label": {
+          "description": "Optional free-text date printed instead of start/end, e.g. \"2023 - 2024\".",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "end_date": {
+          "pattern": "^(\\d{4}(-(0[1-9]|1[0-2]))?|present)$",
+          "type": "string"
+        },
+        "hide": {
+          "description": "Keep the role in your history but don't print it as its own entry. Its achievements still appear under a visible parent role.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "id": {
+          "pattern": "^[A-Z][A-Z0-9]*-[a-z0-9]+(-[a-z0-9]+)*$",
+          "type": "string"
+        },
+        "kind": {
+          "description": "Open string for the kind of role, e.g. \"employment\" (default). Checked against taxonomy.role_kinds if defined.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "location": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "parent_role": {
+          "description": "Groups a sub-position under a parent entry (e.g. a short internal move under a unified tenure).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "progression_note": {
+          "description": "Printed as a second position line, e.g. \"Promoted from Senior Consultant\".",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "show_on": {
+          "description": "If set, only resumes with one of these focuses include the role.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "sort_order": {
+          "description": "Order within Experience (ascending). Ties break by start_date descending, then id.",
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "start_date": {
+          "pattern": "^\\d{4}(-(0[1-9]|1[0-2]))?$",
+          "type": "string"
+        },
+        "summary": {
+          "description": "Optional one-line scope opener printed under the role header.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "team": {
+          "description": "Optional team, department, or practice area within the company.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "title": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "title",
+        "company",
+        "start_date",
+        "end_date"
+      ],
+      "title": "Role",
+      "type": "object"
+    },
+    "Skill": {
+      "additionalProperties": false,
+      "description": "A technology, platform, tool, or skill (id prefix SKILL-). Modeled as a SKOS concept.",
+      "properties": {
+        "aliases": {
+          "description": "Other names matched (case-insensitive, whole word) against job descriptions.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "category": {
+          "description": "Open string naming the skill category. Checked against taxonomy.skill_categories if defined.",
+          "type": "string"
+        },
+        "external_codes": {
+          "description": "Optional ESCO / O*NET identifiers for the same concept.",
+          "items": {
+            "$ref": "#/$defs/ExternalCode"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "hide": {
+          "description": "Keep the skill in your history but leave it off resumes by default (e.g. HubSpot).",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "id": {
+          "pattern": "^[A-Z][A-Z0-9]*-[a-z0-9]+(-[a-z0-9]+)*$",
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "skills_group": {
+          "description": "Resume Skills line this skill appears under, e.g. \"Enterprise Systems & Data\".",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "skills_label": {
+          "description": "Optional text used in a generated Skills line instead of name.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "sort_order": {
+          "description": "Order within its Skills line (ascending).",
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "category"
+      ],
+      "title": "Skill",
+      "type": "object"
+    },
+    "SkillLine": {
+      "additionalProperties": false,
+      "description": "One line of the Skills section.",
+      "properties": {
+        "details": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "label",
+        "details"
+      ],
+      "title": "SkillLine",
+      "type": "object"
+    },
+    "Skill__identifier_optional": {
+      "additionalProperties": false,
+      "description": "A technology, platform, tool, or skill (id prefix SKILL-). Modeled as a SKOS concept.",
+      "properties": {
+        "aliases": {
+          "description": "Other names matched (case-insensitive, whole word) against job descriptions.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "category": {
+          "description": "Open string naming the skill category. Checked against taxonomy.skill_categories if defined.",
+          "type": "string"
+        },
+        "external_codes": {
+          "description": "Optional ESCO / O*NET identifiers for the same concept.",
+          "items": {
+            "$ref": "#/$defs/ExternalCode"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "hide": {
+          "description": "Keep the skill in your history but leave it off resumes by default (e.g. HubSpot).",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "id": {
+          "pattern": "^[A-Z][A-Z0-9]*-[a-z0-9]+(-[a-z0-9]+)*$",
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "skills_group": {
+          "description": "Resume Skills line this skill appears under, e.g. \"Enterprise Systems & Data\".",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "skills_label": {
+          "description": "Optional text used in a generated Skills line instead of name.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "sort_order": {
+          "description": "Order within its Skills line (ascending).",
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "name",
+        "category"
+      ],
+      "title": "Skill",
+      "type": "object"
+    },
+    "Taxonomy": {
+      "additionalProperties": false,
+      "description": "Optional per-person lists of allowed values for the open category fields. Each list is optional: a list that is absent accepts any non-empty string. A list that is present must contain every value records use in that field. Each entry is either a plain string, or {value, label} where label is the display text used in compiled output (language proficiencies are printed this way).",
+      "properties": {
+        "certification_statuses": {
+          "items": {
+            "$ref": "#/$defs/TaxonomyValue"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "company_types": {
+          "items": {
+            "$ref": "#/$defs/TaxonomyValue"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "disciplines": {
+          "items": {
+            "$ref": "#/$defs/TaxonomyValue"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "external_vocabularies": {
+          "items": {
+            "$ref": "#/$defs/TaxonomyValue"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "focuses": {
+          "items": {
+            "$ref": "#/$defs/TaxonomyValue"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "language_proficiencies": {
+          "items": {
+            "$ref": "#/$defs/TaxonomyValue"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "role_kinds": {
+          "items": {
+            "$ref": "#/$defs/TaxonomyValue"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "skill_categories": {
+          "items": {
+            "$ref": "#/$defs/TaxonomyValue"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        }
+      },
+      "title": "Taxonomy",
+      "type": "object"
+    },
+    "TaxonomyValue": {
+      "additionalProperties": false,
+      "description": "One allowed value in a taxonomy list, optionally with a display label.",
+      "properties": {
+        "label": {
+          "description": "Optional display text for compiled output.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "value": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "value"
+      ],
+      "title": "TaxonomyValue",
+      "type": "object"
+    },
+    "WorkgraphKnowledgeBase": {
+      "additionalProperties": false,
+      "description": "Top-level container assembled by workgraph check / workgraph export from a records/ directory (one YAML file per record) or loaded from a single YAML file. Each collection is keyed by record id, so every cross-reference is an id that workgraph check looks up.",
+      "properties": {
+        "achievements": {
+          "additionalProperties": {
+            "$ref": "#/$defs/Achievement__identifier_optional"
+          },
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "certifications": {
+          "additionalProperties": {
+            "$ref": "#/$defs/Certification__identifier_optional"
+          },
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "companies": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/Company__identifier_optional"
+              },
+              {
+                "type": "string"
+              }
+            ]
+          },
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "education": {
+          "additionalProperties": {
+            "$ref": "#/$defs/Education__identifier_optional"
+          },
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "languages": {
+          "additionalProperties": {
+            "$ref": "#/$defs/Language__identifier_optional"
+          },
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "person": {
+          "$ref": "#/$defs/Person"
+        },
+        "projects": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/Project__identifier_optional"
+              },
+              {
+                "type": "string"
+              }
+            ]
+          },
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "resumes": {
+          "additionalProperties": {
+            "$ref": "#/$defs/Resume__identifier_optional"
+          },
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "roles": {
+          "additionalProperties": {
+            "$ref": "#/$defs/Role__identifier_optional"
+          },
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "skills": {
+          "additionalProperties": {
+            "$ref": "#/$defs/Skill__identifier_optional"
+          },
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "taxonomy": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Taxonomy"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Optional lists of allowed values for the open category fields. In the per-record layout this comes from records/taxonomy.yaml."
+        }
+      },
+      "required": [
+        "person"
+      ],
+      "title": "WorkgraphKnowledgeBase",
+      "type": "object"
+    }
+  },
+  "$id": "https://w3id.org/workgraph/schema/workgraph",
+  "$schema": "https://json-schema.org/draft/2019-09/schema",
+  "additionalProperties": false,
+  "description": "Top-level container assembled by workgraph check / workgraph export from a records/ directory (one YAML file per record) or loaded from a single YAML file. Each collection is keyed by record id, so every cross-reference is an id that workgraph check looks up.",
+  "metamodel_version": "1.12.0",
+  "properties": {
+    "achievements": {
+      "additionalProperties": {
+        "$ref": "#/$defs/Achievement__identifier_optional"
+      },
+      "type": [
+        "object",
+        "null"
+      ]
+    },
+    "certifications": {
+      "additionalProperties": {
+        "$ref": "#/$defs/Certification__identifier_optional"
+      },
+      "type": [
+        "object",
+        "null"
+      ]
+    },
+    "companies": {
+      "additionalProperties": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/Company__identifier_optional"
+          },
+          {
+            "type": "string"
+          }
+        ]
+      },
+      "type": [
+        "object",
+        "null"
+      ]
+    },
+    "education": {
+      "additionalProperties": {
+        "$ref": "#/$defs/Education__identifier_optional"
+      },
+      "type": [
+        "object",
+        "null"
+      ]
+    },
+    "languages": {
+      "additionalProperties": {
+        "$ref": "#/$defs/Language__identifier_optional"
+      },
+      "type": [
+        "object",
+        "null"
+      ]
+    },
+    "person": {
+      "$ref": "#/$defs/Person"
+    },
+    "projects": {
+      "additionalProperties": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/Project__identifier_optional"
+          },
+          {
+            "type": "string"
+          }
+        ]
+      },
+      "type": [
+        "object",
+        "null"
+      ]
+    },
+    "resumes": {
+      "additionalProperties": {
+        "$ref": "#/$defs/Resume__identifier_optional"
+      },
+      "type": [
+        "object",
+        "null"
+      ]
+    },
+    "roles": {
+      "additionalProperties": {
+        "$ref": "#/$defs/Role__identifier_optional"
+      },
+      "type": [
+        "object",
+        "null"
+      ]
+    },
+    "skills": {
+      "additionalProperties": {
+        "$ref": "#/$defs/Skill__identifier_optional"
+      },
+      "type": [
+        "object",
+        "null"
+      ]
+    },
+    "taxonomy": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Taxonomy"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Optional lists of allowed values for the open category fields. In the per-record layout this comes from records/taxonomy.yaml."
+    }
+  },
+  "required": [
+    "person"
+  ],
+  "title": "workgraph",
+  "type": "object",
+  "version": "0.0.1"
+}
+

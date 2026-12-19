@@ -1,0 +1,51 @@
+# Optional: your own lists of allowed values for the open category fields.
+# Delete this file (or any list in it) and workgraph check accepts any non-empty string
+# for that field. Keep a list and workgraph check reports any value not in it.
+#
+# Each entry is a plain string, or {value: ..., label: ...} when you want a
+# display label in compiled output. A mapping of value: label also works.
+
+disciplines:
+  - solution_architecture
+  - systems_engineering
+  - data_engineering
+  - software_development
+  - governed_ai
+  - revenue_operations
+
+skill_categories:
+  - erp
+  - crm
+  - data_pipeline
+  - ai_llm
+  - language
+
+focuses:
+  - fde_ai_vendor
+  - enterprise_erp_sa
+
+role_kinds:
+  - employment
+  - independent_consulting
+
+certification_statuses:
+  - active
+  - renewed
+  - expired
+
+language_proficiencies:
+  - value: native
+    label: Native
+  - value: full_professional
+    label: Full Professional
+  - value: professional_working
+    label: Professional Working
+  - value: limited_working
+    label: Limited Working
+  - value: elementary
+    label: Elementary
+
+company_types:
+  - consultancy
+  - vendor
+  - startup
