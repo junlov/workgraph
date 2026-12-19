@@ -29,3 +29,13 @@ jobs:
       - run: pip install linkml==1.12.1 linkml-runtime==1.12.1
       - run: make schema-json
       - run: git diff --exit-code
+  specs:
+    runs-on: ubuntu-latest
+    env:
+      OPENSPEC_TELEMETRY: "0"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npx --yes @fission-ai/openspec@2.4.1 validate --all --strict --no-interactive

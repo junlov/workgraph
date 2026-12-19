@@ -198,6 +198,16 @@ go test ./...
 go test ./pkg/workgraph -kb ../my-private-kb/records
 ```
 
+## Specs
+
+`openspec/specs/` says what workgraph guarantees, in [OpenSpec](https://openspec.dev) format. A change to behaviour starts as a proposal in `openspec/changes/` and is archived into the specs in the pull request that builds it. OpenSpec is a development tool; running workgraph does not need it.
+
+```bash
+npm install -g @fission-ai/openspec
+openspec init --tools claude            # optional: add skills for your coding agent
+openspec validate --all --strict
+```
+
 ## Standard mappings (ohi)
 
 `ohi.yaml` pins four standard ontologies from the [ohi](https://ohi.dev) catalog: `schemaorg/schemaorg@30.1`, `w3c/prov-o@2013`, `w3c/org@2014` and `w3c/skos@2009`. The schema cites their terms by CURIE in `class_uri`, `slot_uri`, `exact_mappings` and `close_mappings`. It does not import them.
