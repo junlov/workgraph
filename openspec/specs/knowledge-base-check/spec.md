@@ -95,3 +95,18 @@ The system SHALL say how to write a malformed date, SHALL suggest the closest kn
 #### Scenario: Unreadable record
 - **WHEN** a skill's file is not valid YAML and two achievements use the skill
 - **THEN** there is one error
+
+### Requirement: Bullet ids are optional and unique
+The system SHALL accept an optional lowercase slug as a bullet's `id`, and SHALL fail when two bullets of one achievement have the same id.
+
+#### Scenario: No id
+- **WHEN** no bullet has an id
+- **THEN** the check passes
+
+#### Scenario: Repeated id
+- **WHEN** two bullets of one achievement have the id `short`
+- **THEN** the check fails and names the achievement and the id
+
+#### Scenario: Same id in two achievements
+- **WHEN** bullets of two different achievements have the id `short`
+- **THEN** the check passes

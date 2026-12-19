@@ -306,6 +306,14 @@
             "null"
           ]
         },
+        "id": {
+          "description": "Optional name for this wording, e.g. \"short\". Keep it when you edit the text, so that manifests and snapshots can follow the wording over time.",
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "label": {
           "description": "Optional bold prefix, e.g. \"Data Engineering\", printed when the resume asks for labels.",
           "type": [
@@ -925,7 +933,7 @@
           ]
         },
         "work_authorization": {
-          "description": "Private note (e.g. citizenship / sponsorship). Only shown when a resume sets render_options.show_work_authorization.",
+          "description": "Private note (e.g. citizenship / sponsorship). Printed, and kept in resolved.json, only when a resume sets render_options.show_work_authorization.",
           "type": [
             "string",
             "null"
@@ -2350,6 +2358,6 @@
   ],
   "title": "workgraph",
   "type": "object",
-  "version": "0.1.0"
+  "version": "0.2.0"
 }
 

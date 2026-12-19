@@ -77,3 +77,35 @@ func TestExportShowsWarnings(t *testing.T) {
 		t.Errorf("got %q", out)
 	}
 }
+
+func TestSnapshotThenExportWithoutRecords(t *testing.T) {
+	d := copyExample(t)
+	out := filepath.Join(t.TempDir(), "app")
+	if code, _, errText := run(t, cmdSnapshot, d, "--resume", "RES-fde-ai", "--out", out); code != 0 {
+		t.Fatal(errText)
+	}
+	want, _ := os.ReadFile(filepath.Join(out, "cv.yaml"))
+	os.RemoveAll(d)
+	resolved := filepath.Join(out, "resolved.json")
+	if code, got, errText := run(t, cmdExport, resolved, "--out", "-"); code != 0 || got != string(want) {
+		t.Errorf("code %d, stderr %q", code, errText)
+	}
+	if code, _, errText := run(t, cmdExport, resolved, "--resume", "RES-erp-sa", "--out", "-"); code != 2 || !strings.Contains(errText, "resolved.json") {
+		t.Errorf("--resume with a resolved file: code %d, stderr %q", code, errText)
+	}
+	if code, _, _ := run(t, cmdSnapshot, example, "--resume", "RES-fde-ai"); code != 2 {
+		t.Errorf("--out should be required, got code %d", code)
+	}
+}
+
+func TestSnapshotOfInvalidRecordsWritesNothing(t *testing.T) {
+	d := copyExample(t)
+	os.Remove(filepath.Join(d, "skills", "SKILL-sql.yaml"))
+	out := filepath.Join(t.TempDir(), "app")
+	if code, _, _ := run(t, cmdSnapshot, d, "--resume", "RES-fde-ai", "--out", out); code != 1 {
+		t.Errorf("got code %d", code)
+	}
+	if _, err := os.Stat(out); err == nil {
+		t.Error("folder was made")
+	}
+}

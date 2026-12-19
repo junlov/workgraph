@@ -9,10 +9,13 @@ import (
 )
 
 // Bullet is one resolved bullet. Text is copied as written; Label is the
-// optional bold prefix an exporter may print.
+// optional bold prefix an exporter may print. BulletID is the bullet's full name,
+// such as ACH-example#short, when it has an id.
 type Bullet struct {
 	AchievementID string `json:"achievement_id"`
+	BulletID      string `json:"bullet_id,omitempty"`
 	Text          string `json:"text"`
+	TextSHA256    string `json:"text_sha256,omitempty"`
 	Label         string `json:"label,omitempty"`
 }
 
@@ -127,6 +130,13 @@ type LeftOut struct {
 	Reason string `json:"reason"`
 }
 
+// Texts holds the hashes of printed text that is not a bullet.
+type Texts struct {
+	Headline      string            `json:"headline,omitempty"`
+	Summary       string            `json:"summary,omitempty"`
+	RoleSummaries map[string]string `json:"role_summaries,omitempty"` // role id -> sha256
+}
+
 // Manifest lists the record ids a resume used and left out.
 type Manifest struct {
 	Resume           string              `json:"resume"`
@@ -134,6 +144,7 @@ type Manifest struct {
 	JDRanking        bool                `json:"jd_ranking"`
 	Included         map[string][]string `json:"included"`
 	Bullets          []map[string]any    `json:"bullets"`
+	Texts            Texts               `json:"texts_sha256"`
 	LeftOut          []LeftOut           `json:"left_out"`
 	JDRankingByOwner map[string]any      `json:"jd_ranking_by_owner,omitempty"`
 }
@@ -377,7 +388,13 @@ func (rs *resolver) selectAchievements(ownerKey, ownerID string, childRoles []st
 	out := []Bullet{}
 	for _, c := range cands {
 		rs.man.Included["achievements"] = append(rs.man.Included["achievements"], c.id)
-		entry := map[string]any{"id": c.id, "owner": asStr(c.a[ownerKey]), "label": c.b["label"]}
+		bullet := Bullet{AchievementID: c.id, Text: strings.TrimSpace(asStr(c.b["text"])), Label: asStr(c.b["label"])}
+		bullet.TextSHA256 = textHash(bullet.Text)
+		entry := map[string]any{"id": c.id, "owner": asStr(c.a[ownerKey]), "label": c.b["label"], "text_sha256": bullet.TextSHA256}
+		if id := asStr(c.b["id"]); id != "" {
+			bullet.BulletID = c.id + "#" + id
+			entry["bullet_id"] = bullet.BulletID
+		}
 		if rs.hasJD {
 			entry["score"] = c.detail
 		}
@@ -385,7 +402,7 @@ func (rs *resolver) selectAchievements(ownerKey, ownerID string, childRoles []st
 		for _, sid := range strList(c.a["skills"]) {
 			rs.useSkill(sid)
 		}
-		out = append(out, Bullet{AchievementID: c.id, Text: strings.TrimSpace(asStr(c.b["text"])), Label: asStr(c.b["label"])})
+		out = append(out, bullet)
 	}
 	return out
 }
@@ -767,6 +784,22 @@ func (rs *resolver) languages() []LanguageEntry {
 	return out
 }
 
+func textsOf(r *ResolvedResume) Texts {
+	t := Texts{RoleSummaries: map[string]string{}}
+	if r.Headline != "" {
+		t.Headline = textHash(r.Headline)
+	}
+	if r.Summary != "" {
+		t.Summary = textHash(r.Summary)
+	}
+	for _, e := range r.Experience {
+		if e.Summary != "" {
+			t.RoleSummaries[e.ID] = textHash(e.Summary)
+		}
+	}
+	return t
+}
+
 // Resolve picks and orders the records for one resume. jdText is optional; when
 // given, achievements are ranked by scorer (nil means DefaultScorer).
 func Resolve(kb KB, resumeID string, jdText string, scorer Scorer) (*ResolvedResume, error) {
@@ -798,7 +831,7 @@ func Resolve(kb KB, resumeID string, jdText string, scorer Scorer) (*ResolvedRes
 		ResumeID: resumeID, Name: asStr(r["name"]), Focus: rs.focus,
 		Person: Person{ID: asStr(person["id"]), Name: asStr(person["name"]), Email: asStr(person["email"]),
 			Location: asStr(person["location"]), Website: asStr(person["website"]), LinkedIn: asStr(person["linkedin"]),
-			GitHub: asStr(person["github"]), WorkAuthorization: asStr(person["work_authorization"])},
+			GitHub: asStr(person["github"])},
 		Headline:             asStr(r["headline"]),
 		ProjectsSectionTitle: "Selected Projects",
 		PageBudget:           2,
@@ -816,10 +849,14 @@ func Resolve(kb KB, resumeID string, jdText string, scorer Scorer) (*ResolvedRes
 	if ro := asMap(r["render_options"]); ro != nil {
 		out.RenderOptions = ro
 	}
+	if out.RenderBool("show_work_authorization", false) {
+		out.Person.WorkAuthorization = asStr(person["work_authorization"])
+	}
 	out.Skills = rs.skillsSection()
 	out.Experience = rs.experience()
 	out.Projects = rs.projects()
 	rs.leaveOutUnowned()
+	rs.man.Texts = textsOf(out)
 	out.Certifications = rs.certifications()
 	out.Education = rs.education()
 	out.Languages = rs.languages()
