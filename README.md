@@ -42,6 +42,7 @@ go build -o workgraph ./cmd/workgraph
 ./workgraph export examples/records --resume RES-fde-ai --format markdown --out out/resume.md
 ./workgraph export examples/records --resume RES-fde-ai --format json-resume --out out/resume.json
 (cd out && rendercv render cv.yaml)
+./workgraph snapshot examples/records --resume RES-fde-ai --out applications/2026-01-example
 ./workgraph ats out/rendercv_output/*.pdf --kb examples/records
 ./workgraph rename examples/records SKILL-dbt SKILL-dbt-core --dry-run
 ./workgraph exporters
@@ -61,7 +62,7 @@ Or run the whole pipeline with `make all` (build, check, export all formats, ren
 | Company | `COMP-` | `companies/` | An employer, client, or independent practice |
 | Role | `ROLE-` | `roles/` | A position at a company: `title`, optional `alt_titles`, `company`, optional `team`, `start_date`, `end_date`, `location`, `summary`, `kind`, optional `parent_role` for promotions and role changes |
 | Achievement | `ACH-` | `achievements/` | One piece of work in a `role` or `project`: `title`, optional STAR notes, `metrics`, `skills`, `bullets`, optional `source` |
-| Bullet | (inside an Achievement) | | `text`, optional `label`, optional `tags` |
+| Bullet | (inside an Achievement) | | `text`, optional `id`, optional `label`, optional `tags` |
 | Skill | `SKILL-` | `skills/` | `name`, `category`, optional `aliases`, optional `hide: true` |
 | Project | `PRJ-` | `projects/` | A side, independent, or open-source project |
 | Certification | `CERT-` | `certifications/` | A credential, optional `status` |
@@ -141,6 +142,40 @@ Fields that classify records (`disciplines`, `Skill.category`, `Resume.focus`, `
 - Each achievement prints one bullet: a bullet tagged with the resume's `focus` if there is one, otherwise its first bullet that isn't hidden.
 - `max_bullets_per_role` caps bullets per role. Without a JD, the cap keeps the first bullets in `sort_order`. With a JD, it keeps the highest-scoring bullets, which stay in `sort_order`.
 - Default JD score = `weight` + 2 per priority discipline + 3 per highlighted skill + 2 per skill named in the JD + 1 per discipline named in the JD + 1 if the resume's focus is in the achievement's `good_for` list. Ties break by `sort_order`, then ID.
+
+## Keeping what you sent
+
+`workgraph snapshot` saves one application to a folder:
+
+```bash
+./workgraph snapshot records --resume RES-fde-ai --jd job.txt --out applications/2026-01-example-fde
+```
+
+| File | What it holds |
+|---|---|
+| `resolved.json` | All the text of the resume |
+| `cv.yaml` | The RenderCV file |
+| `job.txt` | The job description, when you pass `--jd` |
+| `manifest.json` | The records used and left out, the hash of every printed wording, the workgraph version, and the hashes of the records, the job description and the files |
+
+A snapshot is never overwritten. The folder can hold other files, such as a cover letter. To export it again after your records change:
+
+```bash
+./workgraph export applications/2026-01-example-fde/resolved.json --format markdown --out resume.md
+```
+
+To follow one wording over time, give its bullet an `id`:
+
+```yaml
+# achievements/ACH-northwind-dbt-pipeline.yaml
+bullets:
+  - id: short
+    text: Built dbt pipelines with 400+ tests that load finance data nightly.
+```
+
+The manifest then names it `ACH-northwind-dbt-pipeline#short`. The name stays the same when you edit the text, and `text_sha256` changes. Bullets without an id have only the hash. To learn what gets replies, keep the outcome in your own tracker with a link to the snapshot folder.
+
+Snapshots hold personal data. Keep them in a private repository.
 
 ## Extending workgraph
 

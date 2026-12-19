@@ -1,7 +1,7 @@
 id: https://w3id.org/workgraph/schema/workgraph
 name: workgraph
 title: Workgraph
-version: 0.1.0
+version: 0.2.0
 description: >-
   LinkML schema for a workgraph knowledge base: your companies, roles, achievements, skills,
   projects, certifications, education and languages, written once as plain YAML records,
@@ -46,6 +46,11 @@ types:
     base: str
     description: A PartialDate, or "present" for a current role.
     pattern: "^(\\d{4}(-(0[1-9]|1[0-2]))?|present)$"
+  BulletId:
+    typeof: string
+    base: str
+    description: A lowercase slug, unique within its achievement. Its full name is the achievement id, "#" and the slug.
+    pattern: "^[a-z0-9]+(-[a-z0-9]+)*$"
   RecordId:
     typeof: string
     base: str
@@ -185,7 +190,7 @@ classes:
       github:
         range: uri
       work_authorization:
-        description: Private note (e.g. citizenship / sponsorship). Only shown when a resume sets render_options.show_work_authorization.
+        description: Private note (e.g. citizenship / sponsorship). Printed, and kept in resolved.json, only when a resume sets render_options.show_work_authorization.
 
   Company:
     description: An employer, client, or independent practice (id prefix COMP-).
@@ -354,6 +359,11 @@ classes:
   Bullet:
     description: One way of wording an achievement on a resume.
     attributes:
+      id:
+        description: >-
+          Optional name for this wording, e.g. "short". Keep it when you edit the text, so that
+          manifests and snapshots can follow the wording over time.
+        range: BulletId
       text:
         required: true
       label:

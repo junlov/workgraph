@@ -274,6 +274,14 @@ func crossChecks(kb KB, errs *[]string) {
 		if n != 1 {
 			*errs = append(*errs, fmt.Sprintf("achievements/%s: must have exactly one of role or project (found %d)", aid, n))
 		}
+		bulletIDs := map[string]bool{}
+		for _, b := range asList(a["bullets"]) {
+			id := asStr(asMap(b)["id"])
+			if id != "" && bulletIDs[id] {
+				*errs = append(*errs, fmt.Sprintf("achievements/%s: two bullets have the bullet id '%s'", aid, id))
+			}
+			bulletIDs[id] = true
+		}
 	}
 	resumes := kb.coll("resumes")
 	for _, rid := range sortedKeys(resumes) {

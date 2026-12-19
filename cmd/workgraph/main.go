@@ -3,6 +3,8 @@
 //	workgraph check <records_dir|kb.yaml> [--schema file] [--assembled-out kb.yaml]
 //	workgraph resolve <records_dir|kb.yaml> [--resume RES-id] [--jd jd.txt] [--out resolved.json]
 //	workgraph export <records_dir|kb.yaml> [--resume RES-id] --format rendercv|markdown|json-resume [--out file] [--jd jd.txt] [--manifest manifest.json]
+//	workgraph export <resolved.json> [--format ...] [--out file]
+//	workgraph snapshot <records_dir|kb.yaml> [--resume RES-id] [--jd jd.txt] --out <folder>
 //	workgraph ats <resume.pdf> [--jd jd.txt] [--kb records_dir|kb.yaml] [--keywords file.yaml] [--json]
 //	workgraph rename <records_dir|kb.yaml> OLD-id NEW-id [--dry-run]
 //	workgraph exporters
@@ -21,8 +23,6 @@ import (
 	"github.com/junlov/workgraph/pkg/workgraph"
 )
 
-const version = "0.1.0"
-
 func usage() {
 	fmt.Fprintf(os.Stderr, `workgraph %s - workgraph knowledge base checker and resume exporter
 
@@ -30,10 +30,12 @@ Usage:
   workgraph check <records_dir|kb.yaml> [--schema schema.json] [--assembled-out kb.yaml]
   workgraph resolve <records_dir|kb.yaml> [--resume RES-id] [--jd jd.txt] [--out resolved.json]
   workgraph export <records_dir|kb.yaml> [--resume RES-id] [--format %s] [--out file] [--jd jd.txt] [--manifest manifest.json]
+  workgraph export <resolved.json> [--format ...] [--out file]
+  workgraph snapshot <records_dir|kb.yaml> [--resume RES-id] [--jd jd.txt] --out <folder>
   workgraph ats <resume.pdf> [--jd jd.txt] [--kb records_dir|kb.yaml] [--keywords file.yaml] [--sections A,B] [--json]
   workgraph rename <records_dir|kb.yaml> OLD-id NEW-id [--dry-run]
   workgraph exporters
-`, version, strings.Join(workgraph.ListExporters(), "|"))
+`, workgraph.Version, strings.Join(workgraph.ListExporters(), "|"))
 }
 
 func main() {
@@ -49,6 +51,8 @@ func main() {
 		code = cmdResolve(os.Args[2:])
 	case "export":
 		code = cmdExport(os.Args[2:])
+	case "snapshot":
+		code = cmdSnapshot(os.Args[2:])
 	case "ats":
 		code = cmdATS(os.Args[2:])
 	case "rename":
@@ -59,7 +63,7 @@ func main() {
 			fmt.Printf("%s (%s)\n", n, e.Extension())
 		}
 	case "version", "--version", "-v":
-		fmt.Println("workgraph", version)
+		fmt.Println("workgraph", workgraph.Version)
 	case "help", "--help", "-h":
 		usage()
 	default:
@@ -330,22 +334,34 @@ func cmdExport(args []string) int {
 		fmt.Fprintln(os.Stderr, err)
 		return 2
 	}
-	kb, ok := loadValid(fs.Arg(0), *schema, true)
-	if !ok {
-		return 1
-	}
-	if *resume, ok = pickResume(kb, *resume); !ok {
-		return 2
-	}
-	jdText, err := readJD(*jd)
-	if err != nil {
-		fmt.Fprintln(os.Stderr, err)
-		return 1
-	}
-	res, err := workgraph.Resolve(kb, *resume, jdText, nil)
+	res, err := workgraph.LoadResolved(fs.Arg(0))
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "error:", err)
 		return 1
+	}
+	if res != nil {
+		if *resume != "" || *jd != "" {
+			fmt.Fprintf(os.Stderr, "error: %s is already resolved; --resume and --jd need the records\n", fs.Arg(0))
+			return 2
+		}
+		*resume = res.ResumeID
+	} else {
+		kb, ok := loadValid(fs.Arg(0), *schema, true)
+		if !ok {
+			return 1
+		}
+		if *resume, ok = pickResume(kb, *resume); !ok {
+			return 2
+		}
+		jdText, err := readJD(*jd)
+		if err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			return 1
+		}
+		if res, err = workgraph.Resolve(kb, *resume, jdText, nil); err != nil {
+			fmt.Fprintln(os.Stderr, "error:", err)
+			return 1
+		}
 	}
 	data, err := exp.Export(res)
 	if err != nil {
@@ -364,7 +380,7 @@ func cmdExport(args []string) int {
 		m := res.Manifest
 		b, _ := json.MarshalIndent(map[string]any{
 			"resume": m.Resume, "focus": m.Focus, "jd_ranking": m.JDRanking, "included": m.Included,
-			"bullets": m.Bullets, "left_out": m.LeftOut, "jd_ranking_by_owner": m.JDRankingByOwner,
+			"bullets": m.Bullets, "texts_sha256": m.Texts, "left_out": m.LeftOut, "jd_ranking_by_owner": m.JDRankingByOwner,
 			"jd": nilIfEmptyStr(*jd), "format": *format, "output": outPath, "output_sha256": sha(data),
 		}, "", "  ")
 		if err := writeOut(*manifest, append(b, '\n')); err != nil {
@@ -381,6 +397,41 @@ func cmdExport(args []string) int {
 		fmt.Printf("exported %s (%s) -> %s\n", *resume, *format, outPath)
 		fmt.Printf("included: %s; left out=%d\n", strings.Join(parts, ", "), len(res.Manifest.LeftOut))
 	}
+	return 0
+}
+
+func cmdSnapshot(args []string) int {
+	fs := flag.NewFlagSet("snapshot", flag.ContinueOnError)
+	resume := fs.String("resume", "", "resume id, e.g. RES-fde-ai (may be left out when there is only one)")
+	jd := fs.String("jd", "", "optional job description text file; ranks achievements and is copied to job.txt")
+	out := fs.String("out", "", "folder for this application")
+	if err := fs.Parse(reorder(args)); err != nil {
+		return 2
+	}
+	if fs.NArg() != 1 || *out == "" {
+		fmt.Fprintln(os.Stderr, "usage: workgraph snapshot <records_dir|kb.yaml> [--resume RES-id] [--jd jd.txt] --out <folder>")
+		return 2
+	}
+	kb, ok := loadValid(fs.Arg(0), "", true)
+	if !ok {
+		return 1
+	}
+	if *resume, ok = pickResume(kb, *resume); !ok {
+		return 2
+	}
+	var jdText []byte
+	if *jd != "" {
+		var err error
+		if jdText, err = os.ReadFile(*jd); err != nil {
+			fmt.Fprintln(os.Stderr, "error:", err)
+			return 1
+		}
+	}
+	if err := workgraph.Snapshot(kb, *resume, jdText, *out); err != nil {
+		fmt.Fprintln(os.Stderr, "error:", err)
+		return 1
+	}
+	fmt.Printf("saved %s -> %s\n", *resume, *out)
 	return 0
 }
 
