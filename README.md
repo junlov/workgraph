@@ -47,6 +47,8 @@ go build -o workgraph ./cmd/workgraph
 ./workgraph exporters
 ```
 
+`--resume` may be left out when the knowledge base has only one resume.
+
 Add `--jd job.txt` to `workgraph resolve` or `workgraph export` to rank achievements against a job description.
 
 Or run the whole pipeline with `make all` (build, check, export all formats, render with RenderCV, ATS-check, `go test`).

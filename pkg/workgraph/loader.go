@@ -138,6 +138,9 @@ func convertNode(n *yaml.Node) any {
 	case yaml.AliasNode:
 		return convertNode(n.Alias)
 	}
+	if n.Tag == "!!timestamp" { // keep 2022-06-15 as it was written
+		return n.Value
+	}
 	var v any
 	if err := n.Decode(&v); err != nil {
 		return n.Value

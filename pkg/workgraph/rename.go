@@ -200,7 +200,7 @@ func (f *yamlFile) renameRefs(rec *yaml.Node, c Collection, target, oldID, newID
 func Rename(path, oldID, newID string, dryRun bool) (*RenameResult, error) {
 	before := Validate(path, nil)
 	if !before.OK() {
-		return nil, fmt.Errorf("fix the %d errors from workgraph check before renaming", before.ErrorCount())
+		return nil, fmt.Errorf("the knowledge base must pass workgraph check before a rename (errors: %d)", before.ErrorCount())
 	}
 	kb := before.KB
 	cols := kb.Collections(nil)
@@ -218,7 +218,7 @@ func Rename(path, oldID, newID string, dryRun bool) (*RenameResult, error) {
 	former := kb.formerIDs(cols)
 	switch {
 	case target.Key == "":
-		return nil, fmt.Errorf("'%s' is not a known id%s", oldID, renamedHint(former, oldID))
+		return nil, fmt.Errorf("'%s' is not a known id%s", oldID, idHint(former, oldID, sortedKeys2(live)))
 	case !recordID.MatchString(newID) || !strings.HasPrefix(newID, target.Prefix):
 		return nil, fmt.Errorf("'%s' must be '%s' and a lowercase slug", newID, target.Prefix)
 	case live[newID]:

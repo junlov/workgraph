@@ -773,7 +773,7 @@ func Resolve(kb KB, resumeID string, jdText string, scorer Scorer) (*ResolvedRes
 	resumes := kb.coll("resumes")
 	r := asMap(resumes[resumeID])
 	if r == nil {
-		return nil, fmt.Errorf("resume '%s' not found%s; available: %s", resumeID, renamedHint(kb.formerIDs(kb.Collections(nil)), resumeID), strings.Join(sortedKeys(resumes), ", "))
+		return nil, fmt.Errorf("resume '%s' not found%s; available: %s", resumeID, idHint(kb.formerIDs(kb.Collections(nil)), resumeID, sortedKeys(resumes)), strings.Join(sortedKeys(resumes), ", "))
 	}
 	if scorer == nil {
 		scorer = NewDefaultScorer()

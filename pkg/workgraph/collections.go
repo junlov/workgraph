@@ -116,11 +116,12 @@ func (kb KB) formerIDs(cols []Collection) map[string]string {
 	return out
 }
 
-func renamedHint(former map[string]string, id string) string {
+// idHint says where an unknown id went, or which known id it looks like.
+func idHint(former map[string]string, id string, known []string) string {
 	if now := former[id]; now != "" {
 		return fmt.Sprintf(" (renamed to '%s')", now)
 	}
-	return ""
+	return didYouMean(id, known)
 }
 
 // refChecks looks up every reference, and checks that a former id names one record only.
@@ -132,6 +133,11 @@ func refChecks(kb KB, errs *[]string, cols []Collection) {
 			live[id] = c.Key
 		}
 	}
+	ids := map[string][]string{}
+	for _, c := range cols {
+		ids[c.Key] = sortedKeys(kb.records(c))
+	}
+	unreadable := unreadableIDs(*errs)
 	claimed := map[string]string{}
 	for _, c := range cols {
 		recs := kb.records(c)
@@ -144,8 +150,8 @@ func refChecks(kb KB, errs *[]string, cols []Collection) {
 					values = []any{rec[r.Field]}
 				}
 				for _, v := range values {
-					if s := asStr(v); live[s] != r.Target {
-						*errs = append(*errs, fmt.Sprintf("%s.%s: '%s' is not a known %s id%s", where, r.Field, s, label(r.Target), renamedHint(former, s)))
+					if s := asStr(v); live[s] != r.Target && !unreadable[s] {
+						*errs = append(*errs, fmt.Sprintf("%s.%s: '%s' is not a known %s id%s", where, r.Field, s, label(r.Target), idHint(former, s, ids[r.Target])))
 					}
 				}
 			}

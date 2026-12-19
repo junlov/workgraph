@@ -11,9 +11,6 @@ import (
 	"strings"
 	"sync"
 
-	"golang.org/x/text/language"
-	"golang.org/x/text/message"
-
 	"github.com/santhosh-tekuri/jsonschema/v6"
 	"gopkg.in/yaml.v3"
 )
@@ -48,10 +45,12 @@ type ValidateOptions struct {
 var (
 	schemaOnce sync.Once
 	schemaDoc  *jsonschema.Schema
+	schemaRaw  any
 	schemaErr  error
 )
 
-func compileSchema(path string) (*jsonschema.Schema, error) {
+// compileSchema returns the compiled schema and its parsed JSON.
+func compileSchema(path string) (*jsonschema.Schema, any, error) {
 	var raw []byte
 	var err error
 	name := "workgraph.schema.json"
@@ -62,22 +61,23 @@ func compileSchema(path string) (*jsonschema.Schema, error) {
 		raw = EmbeddedSchema
 	}
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	doc, err := jsonschema.UnmarshalJSON(bytes.NewReader(raw))
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	c := jsonschema.NewCompiler()
 	if err := c.AddResource(name, doc); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	return c.Compile(name)
+	sch, err := c.Compile(name)
+	return sch, doc, err
 }
 
-func embeddedSchema() (*jsonschema.Schema, error) {
-	schemaOnce.Do(func() { schemaDoc, schemaErr = compileSchema("") })
-	return schemaDoc, schemaErr
+func embeddedSchema() (*jsonschema.Schema, any, error) {
+	schemaOnce.Do(func() { schemaDoc, schemaRaw, schemaErr = compileSchema("") })
+	return schemaDoc, schemaRaw, schemaErr
 }
 
 // jsonRoundTrip converts YAML-decoded values into JSON types.
@@ -101,11 +101,12 @@ func SchemaErrors(kb KB, schemaPath string) []string {
 // schemaErrors checks collections the schema does not define for id format only.
 func schemaErrors(kb KB, schemaPath string, cols []Collection) []string {
 	var sch *jsonschema.Schema
+	var raw any
 	var err error
 	if schemaPath != "" {
-		sch, err = compileSchema(schemaPath)
+		sch, raw, err = compileSchema(schemaPath)
 	} else {
-		sch, err = embeddedSchema()
+		sch, raw, err = embeddedSchema()
 	}
 	if err != nil {
 		return []string{fmt.Sprintf("schema: %v", err)}
@@ -136,7 +137,7 @@ func schemaErrors(kb KB, schemaPath string, cols []Collection) []string {
 	}
 	if err := sch.Validate(jsonRoundTrip(known)); err != nil {
 		if ve, ok := err.(*jsonschema.ValidationError); ok {
-			collectLeafErrors(ve, &lines)
+			collectLeafErrors(ve, raw, &lines)
 		} else {
 			lines = append(lines, err.Error())
 		}
@@ -145,14 +146,14 @@ func schemaErrors(kb KB, schemaPath string, cols []Collection) []string {
 	return lines
 }
 
-func collectLeafErrors(e *jsonschema.ValidationError, out *[]string) {
+func collectLeafErrors(e *jsonschema.ValidationError, schema any, out *[]string) {
 	if len(e.Causes) == 0 {
 		loc := "/" + strings.Join(e.InstanceLocation, "/")
-		*out = append(*out, fmt.Sprintf("%s: %s", loc, e.ErrorKind.LocalizedString(message.NewPrinter(language.English))))
+		*out = append(*out, fmt.Sprintf("%s: %s", loc, schemaMessage(e, schema)))
 		return
 	}
 	for _, c := range e.Causes {
-		collectLeafErrors(c, out)
+		collectLeafErrors(c, schema, out)
 	}
 }
 
@@ -181,7 +182,7 @@ func Validate(path string, opts *ValidateOptions) ValidationResult {
 // endsBefore reports whether partial date end is certainly before start, comparing
 // only the precision both have: 2022 is not known to be before 2022-06.
 func endsBefore(end, start string) bool {
-	if start == "" || end == "" || end == "present" {
+	if !partialDate.MatchString(start) || !partialDate.MatchString(end) {
 		return false
 	}
 	n := min(len(end), len(start))
